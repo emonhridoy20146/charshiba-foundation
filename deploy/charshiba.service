@@ -1,0 +1,17 @@
+# For a server without Docker. Copy to /etc/systemd/system/charshiba.service, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now charshiba
+[Unit]
+Description=Charshiba Manob Kollan Foundation website
+After=network.target
+
+[Service]
+User=www-data
+WorkingDirectory=/var/www/charshiba-foundation
+Environment=NODE_ENV=production
+Environment=PORT=3000
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -26,12 +26,13 @@ Set these environment variables:
 | `ADMIN_PASSWORD` | optional: first admin password instead of a generated one |
 | `DATA_DIR` | optional: where the database and uploads live (default `./data`) |
 
-Run it behind HTTPS (Nginx, Caddy, or the host's own proxy).
+Run it behind HTTPS. `DEPLOY.md` has the full step-by-step (Docker with automatic HTTPS, or systemd), plus backup and restore.
 
 ## Backup
 
 Everything the foundation enters lives in the `data/` folder: `app.db` (all content
-and the ledger) and `uploads/` (photographs and receipts). Copy that folder regularly.
+and the ledger) and `uploads/` (photographs and receipts). `npm run backup` writes a dated
+archive of both into `data/backups/`.
 
 ## Before going live
 

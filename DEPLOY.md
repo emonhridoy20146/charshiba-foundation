@@ -1,0 +1,113 @@
+# Website live korar niyom
+
+Ei guide-e dui rokom poth ache. Prothom-ta (Docker) shohoj ebong eta-i suparish.
+
+## Ja ja lagbe
+
+1. **Ekta VPS server** (Ubuntu 22.04 ba 24.04, 1 GB RAM jothesto). Sadharon PHP shared hosting-e ei site cholbe na, karon eta Node.js app.
+2. **Ekta domain** (jemon `charshiba.org`).
+3. Domain-er DNS-e ekta **A record** jeta server-er IP address-e point kore. `www` chaile setar jonno-o ekta.
+
+## Poth 1: Docker diye (suparish)
+
+Server-e SSH diye dhuke:
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+```
+
+```bash
+git clone https://github.com/emonhridoy20146/charshiba-foundation.git
+```
+
+```bash
+cd charshiba-foundation && cp .env.example .env
+```
+
+`.env` file khule `DOMAIN=` er pashe nijer domain likhun (https:// chara). Tarpor:
+
+```bash
+sudo docker compose up -d --build
+```
+
+Ek-dui minute por `https://apnar-domain` khulle site dekhabe. HTTPS certificate nije nije bose jay (Caddy kore).
+
+**Prothom admin password** dekhte:
+
+```bash
+sudo cat data/FIRST_LOGIN.txt
+```
+
+`/admin`-e login kore Account theke password bodle nin. Bodlale file-ta nije muche jay.
+
+### Notun version ana
+
+```bash
+git pull && sudo docker compose up -d --build
+```
+
+`data/` folder-e haat pore na, tai entry ar chobi thik thake.
+
+## Poth 2: Docker chara
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo bash - && sudo apt install -y nodejs
+```
+
+```bash
+sudo git clone https://github.com/emonhridoy20146/charshiba-foundation.git /var/www/charshiba-foundation
+```
+
+```bash
+cd /var/www/charshiba-foundation && sudo npm ci --omit=dev && sudo chown -R www-data:www-data .
+```
+
+```bash
+sudo cp deploy/charshiba.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now charshiba
+```
+
+Site ekhon server-er 3000 port-e cholche. Samne HTTPS-er jonno Caddy ba Nginx boshate hobe, ja `localhost:3000`-e reverse proxy korbe.
+
+## Backup (khub joruri)
+
+Sob donation/khoroch entry, lekha ar chobi `data/` folder-e thake. Eta GitHub-e jay na. Server noshto hole backup chara kichu fere pawa jabe na.
+
+Ekta backup file banate:
+
+```bash
+sudo docker compose exec app npm run backup
+```
+
+(Docker chara hole: `sudo -u www-data npm run backup`)
+
+File-ta `data/backups/`-e jome, shesh 14 ta thake. **Protidin nije theke** backup nite `sudo crontab -e` diye ei line jog korun:
+
+```
+30 2 * * * cd /root/charshiba-foundation && docker compose exec -T app npm run backup
+```
+
+Backup file gulo majhe majhe server-er baire (nijer computer ba Google Drive) copy kore rakhun. Server-ei shudhu thakle server gele backup-o jabe.
+
+### Backup theke ferot ana
+
+```bash
+sudo docker compose down && tar -xzf data/backups/charshiba-TARIKH.tar.gz -C data && sudo docker compose up -d
+```
+
+## Live korar age checklist
+
+- [ ] Admin > Overview > "Remove sample entries" (sample hisab muche fela)
+- [ ] Sample kormosuchi, golpo, sonkha, timeline bodle real tothyo o chobi
+- [ ] Site settings: registration no., phone, email, bank ar bKash/Nagad details
+- [ ] Protyek committee sodosyo-r alada admin login (Admin users)
+- [ ] Site settings > Launch: preview ribbon bondho
+- [ ] Protidin-er backup chalu, ar ekbar ferot ene porikkha kora
+
+## Somossa hole
+
+| Lokkhon | Ki dekhben |
+| --- | --- |
+| Site khulche na | `sudo docker compose ps` ar `sudo docker compose logs app` |
+| HTTPS hocche na | DNS A record server-er IP-te point korche ki na; port 80 ar 443 khola ki na |
+| Chobi upload hocche na | File 15 MB-er kom ki na; `data/` folder-e lekhar onumoti ache ki na |
+| Password bhule gechen | Onno admin user diye dhuke notun user banan |

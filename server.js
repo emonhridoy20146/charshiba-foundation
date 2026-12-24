@@ -3,6 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const helmet = require('helmet');
+const compression = require('compression');
 const { rateLimit } = require('express-rate-limit');
 const cookieSession = require('cookie-session');
 const multer = require('multer');
@@ -38,6 +39,8 @@ app.use(helmet({
   },
   crossOriginEmbedderPolicy: false
 }));
+app.get('/healthz', (req, res) => { db.prepare('SELECT 1').get(); res.type('text/plain').send('ok'); });
+app.use(compression());
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: PROD ? '7d' : 0 }));
 app.use('/uploads', express.static(UPLOADS, { maxAge: '30d', immutable: true }));
 app.use(express.urlencoded({ extended: false, limit: '200kb' }));
@@ -443,4 +446,6 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Charshiba Manob Kollan Foundation site running on http://localhost:${PORT}`));
+const server = app.listen(PORT, () => console.log(`Charshiba Manob Kollan Foundation site running on http://localhost:${PORT}`));
+// Finish open requests and close the database cleanly when the host stops or restarts the app.
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { server.close(() => { db.close(); process.exit(0); }); setTimeout(() => process.exit(0), 8000).unref(); });
