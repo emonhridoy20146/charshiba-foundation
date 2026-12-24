@@ -68,6 +68,25 @@ sudo cp deploy/charshiba.service /etc/systemd/system/ && sudo systemctl daemon-r
 
 Site ekhon server-er 3000 port-e cholche. Samne HTTPS-er jonno Caddy ba Nginx boshate hobe, ja `localhost:3000`-e reverse proxy korbe.
 
+## Email chalu kora (ichchhadhin)
+
+Email chara site puro cholbe. Chalu korle tinta subidha pawa jay:
+
+- Website theke notun message ba donation-er khobor ele committee-r email-e notification
+- Donor-ke email-e receipt pathano (donation khule Print receipt > Email receipt)
+- Password bhule gele email-e reset link
+
+Chalu korte `.env` file-e `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` bosan (domain-er nijer mailbox, Zoho, ba Gmail-er app password diye hoy), tarpor:
+
+```bash
+sudo docker compose up -d
+```
+
+Er por admin panel-e:
+
+1. Site settings > "Send website notifications to" te committee-r email din.
+2. Protyek admin Account-e giye nijer email save korun (reset link-er jonno).
+
 ## Backup (khub joruri)
 
 Sob donation/khoroch entry, lekha ar chobi `data/` folder-e thake. Eta GitHub-e jay na. Server noshto hole backup chara kichu fere pawa jabe na.
@@ -110,4 +129,5 @@ sudo docker compose down && tar -xzf data/backups/charshiba-TARIKH.tar.gz -C dat
 | Site khulche na | `sudo docker compose ps` ar `sudo docker compose logs app` |
 | HTTPS hocche na | DNS A record server-er IP-te point korche ki na; port 80 ar 443 khola ki na |
 | Chobi upload hocche na | File 15 MB-er kom ki na; `data/` folder-e lekhar onumoti ache ki na |
-| Password bhule gechen | Onno admin user diye dhuke notun user banan |
+| Password bhule gechen | Email chalu thakle login page-e "Forgot password?"; na thakle onno admin user diye dhuke notun user banan |
+| Email jacche na | `sudo docker compose logs app` e "Mail not sent" line-e karon lekha thake |

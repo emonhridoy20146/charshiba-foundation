@@ -69,11 +69,21 @@ CREATE TABLE IF NOT EXISTS documents (
   id INTEGER PRIMARY KEY, title_en TEXT NOT NULL, title_bn TEXT DEFAULT '', kind TEXT DEFAULT 'Annual report',
   year TEXT DEFAULT '', file TEXT DEFAULT '', sort INTEGER DEFAULT 0, published INTEGER DEFAULT 1
 );
+CREATE TABLE IF NOT EXISTS audit_log (
+  id INTEGER PRIMARY KEY, at TEXT DEFAULT CURRENT_TIMESTAMP, username TEXT, action TEXT, detail TEXT DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS resets (
+  token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_don_date ON donations(date);
 CREATE INDEX IF NOT EXISTS idx_exp_date ON expenses(date);
 `);
 
+// Columns added after the first release, for databases created before them.
+if (!db.prepare("SELECT 1 FROM pragma_table_info('users') WHERE name='email'").get()) db.exec("ALTER TABLE users ADD COLUMN email TEXT DEFAULT ''");
+
 const DEFAULT_SETTINGS = {
+  notify_email: '',
   demo_mode: '1',
   org_name_en: 'Charshiba Manob Kollan Foundation',
   org_name_bn: 'চরশিবা মানব কল্যাণ ফাউন্ডেশন',

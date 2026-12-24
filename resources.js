@@ -155,7 +155,9 @@ const settingGroups = [
     ...bi('org_name', 'Name'), { n: 'founded_year', l: 'Working since (year)', t: 'text', half: true }, { n: 'reg_no', l: 'Registration number', t: 'text', half: true },
     ...bi('reg_authority', 'Registered with'), ...bi('address', 'Address'),
     { n: 'phone', l: 'Phone', t: 'text', half: true }, { n: 'whatsapp', l: 'WhatsApp number', t: 'text', half: true },
-    { n: 'email', l: 'Email', t: 'text' }, { n: 'facebook', l: 'Facebook page link', t: 'text', half: true }, { n: 'youtube', l: 'YouTube link', t: 'text', half: true }
+    { n: 'email', l: 'Email', t: 'text' },
+    { n: 'notify_email', l: 'Send website notifications to', t: 'text', hint: 'New messages and donation reports from the website are emailed here. Needs outgoing email to be set up on the server; separate several addresses with commas.' },
+    { n: 'facebook', l: 'Facebook page link', t: 'text', half: true }, { n: 'youtube', l: 'YouTube link', t: 'text', half: true }
   ] },
   { title: 'Home page', fields: [
     ...bi('hero_title', 'Headline', 'textarea'), ...bi('hero_sub', 'Text under the headline', 'textarea'), ...bi('intro', 'Introduction statement', 'textarea'),

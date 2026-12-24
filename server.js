@@ -12,6 +12,7 @@ const bcrypt = require('bcryptjs');
 const { db, DATA_DIR, slugify } = require('./db');
 const i18n = require('./i18n');
 const resources = require('./resources');
+const mailer = require('./mailer');
 
 const app = express();
 const PROD = process.env.NODE_ENV === 'production';
@@ -52,6 +53,25 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const isEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s || '');
 const clip = (s, n) => String(s ?? '').trim().slice(0, n);
 
+// Long text from the admin panel: blank line = new paragraph, plus a few plain marks.
+//   ## Heading    - list item    > quotation    **bold**    [link text](https://...)
+// Everything is escaped first, so no HTML typed into a field ever reaches the page.
+const inline = s => esc(s)
+  .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+  .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]*)\)/g, '<a href="$2">$1</a>');
+function rich(text) {
+  return String(text || '').replace(/\r/g, '').split(/\n\s*\n/).map(b => b.trim()).filter(Boolean).map(b => {
+    const lines = b.split('\n');
+    if (lines.every(l => /^- /.test(l))) return `<ul>${lines.map(l => `<li>${inline(l.slice(2))}</li>`).join('')}</ul>`;
+    if (/^## /.test(b) && lines.length === 1) return `<h2>${inline(b.slice(3))}</h2>`;
+    if (lines.every(l => /^> ?/.test(l))) return `<blockquote>${lines.map(l => inline(l.replace(/^> ?/, ''))).join('<br>')}</blockquote>`;
+    return `<p>${lines.map(inline).join('<br>')}</p>`;
+  }).join('');
+}
+// Address used in emailed links. Taken from configuration, not from the request, so a forged Host header cannot redirect a reset link.
+const siteUrl = req => process.env.SITE_URL || (process.env.DOMAIN ? `https://${process.env.DOMAIN}` : `${req.protocol}://${req.get('host')}`);
+const notify = (S, subject, text, replyTo) => { if (S.notify_email) mailer.send(S.notify_email, subject, text, replyTo); };
+
 app.use((req, res, next) => {
   // /bn/... serves the Bengali version of the same route
   let lang = 'en';
@@ -72,8 +92,9 @@ app.use((req, res, next) => {
     usd: n => '$' + new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format((n || 0) / (parseFloat(S.usd_rate) || 120)),
     date: d => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); },
     cat: c => (lang === 'bn' && i18n.categories[c]) || c,
-    paras: s => String(s || '').split(/\n\s*\n/).filter(Boolean).map(p => `<p>${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join(''),
+    paras: rich,
     img: (f, size) => (f ? `/uploads/${size === 'sm' ? f.replace(/\.webp$/, '-sm.webp') : f}` : ''),
+    origin: siteUrl(req),
     title: '', description: '', ogImage: ''
   });
   next();
@@ -167,6 +188,8 @@ pub.post('/donate', formLimiter, checkCsrf, (req, res) => {
     currency === 'BDT' ? amount : 0, clip(b.method, 40) || 'Bank transfer',
     db.prepare('SELECT id FROM programs WHERE id=?').get(parseInt(b.program_id) || 0)?.id ?? null,
     clip(b.reference, 120), b.anonymous ? 1 : 0, clip(b.note, 1000));
+  notify(res.locals.S, `Donation reported on the website: ${amount} ${currency} from ${clip(b.name, 120)}`,
+    `A visitor reported a donation.\n\nName: ${clip(b.name, 120)}\nCountry: ${clip(b.country, 60)}\nAmount: ${amount} ${currency}\nSent by: ${clip(b.method, 40)}\nReference: ${clip(b.reference, 120)}\nEmail: ${clip(b.email, 160)}\n\nCheck it against the bank or mobile banking statement, then mark it verified:\n${siteUrl(req)}/admin/r/donations?status=pending\n`, isEmail(b.email) ? b.email : '');
   res.redirect(res.locals.url('/donate') + '?sent=1#tell');
 });
 pub.get('/contact', (req, res) => res.render('contact', { sent: req.query.sent === '1', error: req.query.error === '1' }));
@@ -175,6 +198,8 @@ pub.post('/contact', formLimiter, checkCsrf, (req, res) => {
   if (b.website) return res.redirect(res.locals.url('/contact') + '?sent=1');
   if (!clip(b.name, 120) || !isEmail(b.email) || !clip(b.message, 5000)) return res.redirect(res.locals.url('/contact') + '?error=1#form');
   db.prepare('INSERT INTO messages(name,email,country,subject,body) VALUES(?,?,?,?,?)').run(clip(b.name, 120), clip(b.email, 160), clip(b.country, 60), clip(b.subject, 200), clip(b.message, 5000));
+  notify(res.locals.S, `Website message from ${clip(b.name, 120)}: ${clip(b.subject, 120) || '(no subject)'}`,
+    `${clip(b.message, 5000)}\n\nFrom: ${clip(b.name, 120)} <${clip(b.email, 160)}>\nCountry: ${clip(b.country, 60)}\n\nReply to this email to answer them. All messages: ${siteUrl(req)}/admin/r/messages\n`, b.email);
   res.redirect(res.locals.url('/contact') + '?sent=1#form');
 });
 pub.get('/sitemap.xml', (req, res) => {
@@ -213,12 +238,14 @@ function nextNumber(table, col, prefix, date) {
   const n = last ? parseInt(last.v.split('-').pop()) || 0 : 0;
   return `${prefix}-${y}-${String(n + 1).padStart(4, '0')}`;
 }
+const audit = (req, action, detail = '') => db.prepare('INSERT INTO audit_log(username,action,detail) VALUES(?,?,?)').run(req.session?.user?.username || '-', action, String(detail).slice(0, 500));
 const flash = (req, msg) => { req.session.flash = msg; };
 
 admin.use((req, res, next) => {
   res.set('Cache-Control', 'no-store');
   res.locals.resources = resources;
   res.locals.user = req.session.user || null;
+  res.locals.mailOn = mailer.enabled;
   res.locals.flash = req.session.flash || ''; req.session.flash = null;
   res.locals.bdt = n => '৳' + new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(n || 0);
   if (req.session.user) {
@@ -234,9 +261,39 @@ admin.post('/login', loginLimiter, checkCsrf, (req, res) => {
   const u = db.prepare('SELECT * FROM users WHERE username=?').get(clip(req.body.username, 60));
   if (!u || !bcrypt.compareSync(String(req.body.password || ''), u.password_hash)) return res.status(401).render('admin/login', { error: 'Wrong username or password.' });
   req.session.user = { id: u.id, username: u.username };
+  audit(req, 'Logged in');
   req.session.csrf = crypto.randomBytes(18).toString('base64url');
   res.redirect('/admin');
 });
+// Forgotten password: emails a one-hour link. Only offered when outgoing email is set up.
+const hashTok = t => crypto.createHash('sha256').update(t).digest('hex');
+admin.get('/forgot', (req, res) => res.render('admin/forgot', { sent: false }));
+admin.post('/forgot', loginLimiter, checkCsrf, (req, res) => {
+  const email = clip(req.body.email, 160).toLowerCase();
+  const u = mailer.enabled && isEmail(email) ? db.prepare("SELECT * FROM users WHERE lower(email)=? AND email<>''").get(email) : null;
+  if (u) {
+    const tok = crypto.randomBytes(32).toString('base64url');
+    db.prepare('DELETE FROM resets WHERE user_id=? OR expires<?').run(u.id, Date.now());
+    db.prepare('INSERT INTO resets(token_hash,user_id,expires) VALUES(?,?,?)').run(hashTok(tok), u.id, Date.now() + 60 * 60 * 1000);
+    mailer.send(u.email, 'Reset your admin password', `Someone asked to reset the admin password for "${u.username}".\n\nOpen this link within one hour to choose a new password:\n${siteUrl(req)}/admin/reset/${tok}\n\nIf this was not you, ignore this email; nothing has changed.\n`);
+  }
+  res.render('admin/forgot', { sent: true }); // same answer whether or not the address is known
+});
+const findReset = tok => db.prepare('SELECT r.*, u.username FROM resets r JOIN users u ON u.id=r.user_id WHERE r.token_hash=? AND r.expires>?').get(hashTok(String(tok)), Date.now());
+admin.get('/reset/:tok', (req, res) => res.render('admin/reset', { ok: !!findReset(req.params.tok), error: '' }));
+admin.post('/reset/:tok', loginLimiter, checkCsrf, (req, res) => {
+  const r = findReset(req.params.tok);
+  if (!r) return res.status(400).render('admin/reset', { ok: false, error: '' });
+  const { next: nw = '', confirm = '' } = req.body;
+  const error = String(nw).length < 10 ? 'New password needs at least 10 characters.' : nw !== confirm ? 'The two passwords do not match.' : '';
+  if (error) return res.status(400).render('admin/reset', { ok: true, error });
+  db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(bcrypt.hashSync(String(nw), 11), r.user_id);
+  db.prepare('DELETE FROM resets WHERE user_id=?').run(r.user_id);
+  db.prepare('INSERT INTO audit_log(username,action,detail) VALUES(?,?,?)').run(r.username, 'Password reset by email', '');
+  flash(req, 'Password changed. Log in with the new one.');
+  res.redirect('/admin/login');
+});
+
 admin.use((req, res, next) => {
   if (req.session.user && db.prepare('SELECT 1 FROM users WHERE id=?').get(req.session.user.id)) return next();
   req.session.user = null;
@@ -256,6 +313,7 @@ admin.get('/', (req, res) => {
 admin.post('/demo/clear', checkCsrf, (req, res) => {
   db.prepare('DELETE FROM donations WHERE is_demo=1').run();
   db.prepare('DELETE FROM expenses WHERE is_demo=1').run();
+  audit(req, 'Removed sample ledger entries');
   flash(req, 'Sample ledger entries removed. The ledger now holds only what you enter.');
   res.redirect('/admin');
 });
@@ -299,13 +357,20 @@ admin.post('/settings', upload.any(), checkCsrf, async (req, res, next) => {
       } else if (f.t === 'bool') set.run(f.n, req.body[f.n] ? '1' : '0');
       else if (f.n in req.body) set.run(f.n, clip(req.body[f.n], 8000));
     }
+    audit(req, 'Changed site settings');
     flash(req, 'Settings saved.');
     res.redirect('/admin/settings');
   } catch (e) { next(e); }
 });
 
 // Account
-admin.get('/account', (req, res) => res.render('admin/account', { error: '' }));
+admin.get('/account', (req, res) => res.render('admin/account', { error: '', me: db.prepare('SELECT email FROM users WHERE id=?').get(req.session.user.id) }));
+admin.post('/account/email', checkCsrf, (req, res) => {
+  const email = clip(req.body.email, 160);
+  if (email && !isEmail(email)) flash(req, 'That does not look like an email address.');
+  else { db.prepare('UPDATE users SET email=? WHERE id=?').run(email, req.session.user.id); flash(req, 'Email saved.'); }
+  res.redirect('/admin/account');
+});
 admin.post('/account', checkCsrf, (req, res) => {
   const u = db.prepare('SELECT * FROM users WHERE id=?').get(req.session.user.id);
   const { current = '', next: nw = '', confirm = '' } = req.body;
@@ -313,9 +378,10 @@ admin.post('/account', checkCsrf, (req, res) => {
   if (!bcrypt.compareSync(String(current), u.password_hash)) error = 'Current password is not correct.';
   else if (String(nw).length < 10) error = 'New password needs at least 10 characters.';
   else if (nw !== confirm) error = 'The two new passwords do not match.';
-  if (error) return res.status(400).render('admin/account', { error });
+  if (error) return res.status(400).render('admin/account', { error, me: db.prepare('SELECT email FROM users WHERE id=?').get(u.id) });
   db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(bcrypt.hashSync(String(nw), 11), u.id);
   fs.rmSync(path.join(DATA_DIR, 'FIRST_LOGIN.txt'), { force: true });
+  audit(req, 'Changed own password');
   flash(req, 'Password changed.');
   res.redirect('/admin');
 });
@@ -326,28 +392,50 @@ admin.get('/receipt/:id', (req, res, next) => {
   if (!d) return next();
   res.render('admin/receipt', { d });
 });
+admin.post('/receipt/:id/email', checkCsrf, async (req, res, next) => {
+  const d = db.prepare('SELECT d.*, p.title_en program FROM donations d LEFT JOIN programs p ON p.id=d.program_id WHERE d.id=?').get(req.params.id);
+  if (!d) return next();
+  const S = res.locals.S;
+  const amount = d.currency === 'BDT' ? `BDT ${d.amount_bdt}` : `${d.currency} ${d.amount} (credited as BDT ${d.amount_bdt})`;
+  const ok = isEmail(d.donor_email) && d.status === 'verified' && await mailer.send(d.donor_email, `Receipt ${d.receipt_no} from ${S.org_name_en}`,
+    `Dear ${d.donor_name},\n\nThank you. We have received your gift and recorded it in our public account book.\n\nReceipt number: ${d.receipt_no}\nDate: ${d.date}\nAmount: ${amount}\nReceived by: ${d.method}${d.reference ? ', ref. ' + d.reference : ''}\nGiven for: ${d.program || 'General fund'}\n\nYou can see how donations are spent here:\n${siteUrl(req)}/transparency\n\n${S.org_name_en}\n${S.address_en}\n${S.reg_no ? 'Registration: ' + S.reg_no + '\n' : ''}`, S.email);
+  if (ok) audit(req, 'Emailed receipt', `${d.receipt_no} to ${d.donor_email}`);
+  flash(req, ok ? `Receipt emailed to ${d.donor_email}.` : 'The receipt could not be emailed. Check the donor email address and the server mail settings.');
+  res.redirect(`/admin/r/donations/${d.id}`);
+});
+admin.get('/log', (req, res) => {
+  const page = Math.max(1, parseInt(req.query.page) || 1), per = 100;
+  res.render('admin/log', { rows: db.prepare('SELECT * FROM audit_log ORDER BY id DESC LIMIT ? OFFSET ?').all(per, (page - 1) * per), page, more: db.prepare('SELECT COUNT(*) n FROM audit_log').get().n > page * per });
+});
 
 // Admin users
-admin.get('/users', (req, res) => res.render('admin/users', { users: db.prepare('SELECT id, username, created_at FROM users ORDER BY id').all(), error: '' }));
+admin.get('/users', (req, res) => res.render('admin/users', { users: db.prepare('SELECT id, username, email, created_at FROM users ORDER BY id').all(), error: '' }));
 admin.post('/users', checkCsrf, (req, res) => {
   const username = clip(req.body.username, 40).toLowerCase(), pw = String(req.body.password || '');
   let error = '';
   if (!/^[a-z0-9._-]{3,40}$/.test(username)) error = 'Username: 3 to 40 letters, digits, dot, dash or underscore.';
   else if (pw.length < 10) error = 'Password needs at least 10 characters.';
   else if (db.prepare('SELECT 1 FROM users WHERE username=?').get(username)) error = 'That username is already taken.';
-  if (error) return res.status(400).render('admin/users', { users: db.prepare('SELECT id, username, created_at FROM users ORDER BY id').all(), error });
-  db.prepare('INSERT INTO users(username,password_hash) VALUES(?,?)').run(username, bcrypt.hashSync(pw, 11));
+  const email = clip(req.body.email, 160);
+  if (!error && email && !isEmail(email)) error = 'That does not look like an email address.';
+  if (error) return res.status(400).render('admin/users', { users: db.prepare('SELECT id, username, email, created_at FROM users ORDER BY id').all(), error });
+  db.prepare('INSERT INTO users(username,password_hash,email) VALUES(?,?,?)').run(username, bcrypt.hashSync(pw, 11), email);
+  audit(req, 'Added admin user', username);
   flash(req, `User "${username}" added. Give them the password in person; they can change it under Account.`);
   res.redirect('/admin/users');
 });
 admin.post('/users/:id/delete', checkCsrf, (req, res) => {
   const id = parseInt(req.params.id);
   if (id === req.session.user.id) flash(req, 'You cannot remove your own account while logged in with it.');
-  else { db.prepare('DELETE FROM users WHERE id=?').run(id); flash(req, 'User removed.'); }
+  else { const gone = db.prepare('SELECT username FROM users WHERE id=?').get(id); db.prepare('DELETE FROM users WHERE id=?').run(id); if (gone) audit(req, 'Removed admin user', gone.username); flash(req, 'User removed.'); }
   res.redirect('/admin/users');
 });
 
 // Generic content and ledger management, driven by resources.js
+// One line that identifies a row in the activity log
+const describe = (r, row) => r.table === 'donations' ? `${row.receipt_no || 'no receipt no.'}: ${row.donor_name}, ৳${row.amount_bdt}, ${row.status}`
+  : r.table === 'expenses' ? `${row.voucher_no || ''}: ${row.description}, ৳${row.amount_bdt}`
+  : String(row.title_en || row.name_en || row.caption_en || row.label_en || row.subject || `#${row.id || ''}`);
 const R = (req, res, next) => { const r = resources[req.params.res]; if (!r) return next('route'); req.R = r; res.locals.R = r; res.locals.resKey = req.params.res; next(); };
 const fkOptions = () => db.prepare('SELECT id, title_en FROM programs ORDER BY sort,id').all();
 
@@ -381,6 +469,8 @@ admin.get('/r/:res/:id', R, (req, res, next) => {
   res.render('admin/form', { row, isNew: false, programs: fkOptions() });
 });
 admin.post('/r/:res/:id/delete', R, checkCsrf, (req, res) => {
+  const old = db.prepare(`SELECT * FROM ${req.R.table} WHERE id=?`).get(req.params.id);
+  if (old) audit(req, `Deleted ${req.R.one.toLowerCase()}`, describe(req.R, old));
   db.prepare(`DELETE FROM ${req.R.table} WHERE id=?`).run(req.params.id);
   flash(req, `${req.R.one} deleted.`);
   res.redirect(`/admin/r/${req.params.res}`);
@@ -425,9 +515,12 @@ admin.post(['/r/:res', '/r/:res/:id'], R, upload.any(), checkCsrf, async (req, r
       vals.slug = clash ? `${wanted}-${crypto.randomBytes(2).toString('hex')}` : wanted;
     }
     const keys = Object.keys(vals);
+    const before = id ? db.prepare(`SELECT * FROM ${r.table} WHERE id=?`).get(id) : null;
     let rowId = id;
     if (id) db.prepare(`UPDATE ${r.table} SET ${keys.map(k => `${k}=@${k}`).join(',')} WHERE id=@id`).run({ ...vals, id });
     else rowId = db.prepare(`INSERT INTO ${r.table}(${keys.join(',')}) VALUES(${keys.map(k => '@' + k).join(',')})`).run(vals).lastInsertRowid;
+    const moneyCol = r.sum, changed = before && moneyCol && Number(before[moneyCol]) !== Number(vals[moneyCol]) ? ` (was ৳${before[moneyCol]})` : '';
+    if (r.table !== 'messages') audit(req, `${id ? 'Edited' : 'Added'} ${r.one.toLowerCase()}`, describe(r, { ...before, ...vals }) + changed);
     flash(req, `${r.one} saved.`);
     res.redirect(b._again ? `/admin/r/${req.params.res}/new` : `/admin/r/${req.params.res}`);
   } catch (e) {

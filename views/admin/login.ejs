@@ -7,5 +7,6 @@
   <label>Username<input name="username" required autocomplete="username" autofocus></label>
   <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
   <button class="b b--main">Log in</button>
+  <% if (mailOn) { %><a href="/admin/forgot">Forgot password?</a><% } %>
 </form>
 <%- include('_bottom') %>

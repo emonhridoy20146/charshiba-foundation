@@ -9,7 +9,9 @@
 <meta property="og:title" content="<%= pageTitle %>">
 <meta property="og:description" content="<%= desc.slice(0,200) %>">
 <meta property="og:type" content="website">
-<% if (locals.ogImage) { %><meta property="og:image" content="<%= ogImage %>"><% } %>
+<meta property="og:image" content="<%= origin + (locals.ogImage || '/og.jpg') %>">
+<meta property="og:url" content="<%= origin + (lang === 'bn' ? '/bn' : '') + (path === '/' && lang === 'bn' ? '' : path) %>">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0c3a40">
 <link rel="alternate" hreflang="<%= lang === 'bn' ? 'en' : 'bn' %>" href="<%= altUrl %>">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">

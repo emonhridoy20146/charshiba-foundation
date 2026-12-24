@@ -3,6 +3,7 @@
 <title>Receipt <%= d.receipt_no %></title><link rel="stylesheet" href="/css/admin.css"></head>
 <body class="rc-body">
 <p class="rc-tools"><button class="b b--main" type="button" data-print>Print or save as PDF</button> <a class="b" href="/admin/r/donations/<%= d.id %>">Back</a></p>
+<% if (mailOn && d.donor_email && d.status === 'verified') { %><form class="rc-tools" method="post" action="/admin/receipt/<%= d.id %>/email" data-confirm="Email this receipt to <%= d.donor_email %>?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="b">Email receipt to <%= d.donor_email %></button></form><% } %>
 <article class="rc">
   <header><div><h1><%= S.org_name_en %></h1><p lang="bn"><%= S.org_name_bn %></p><p><%= S.address_en %></p>
     <% if (S.reg_no) { %><p>Registration: <%= S.reg_no %><%= S.reg_authority_en ? ', ' + S.reg_authority_en : '' %></p><% } %>

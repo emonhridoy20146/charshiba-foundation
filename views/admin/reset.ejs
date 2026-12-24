@@ -1,0 +1,12 @@
+<%- include('_top', { title: 'New password' }) %>
+<form class="login" method="post">
+  <h1>Choose a new password</h1>
+  <% if (!ok) { %><p>This reset link has expired or was already used.</p><a href="/admin/forgot">Ask for a new link</a>
+  <% } else { %>
+  <% if (error) { %><p class="err" role="alert"><%= error %></p><% } %>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label>New password<input type="password" name="next" required minlength="10" autocomplete="new-password" autofocus></label>
+  <label>New password again<input type="password" name="confirm" required autocomplete="new-password"></label>
+  <button class="b b--main">Save new password</button><% } %>
+</form>
+<%- include('_bottom') %>

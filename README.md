@@ -47,6 +47,9 @@ archive of both into `data/backups/`.
 - Expenses get a voucher number (V-year-0001) when the field is left empty.
 - Documents: upload audit and annual report PDFs; they are listed on the transparency page.
 - Admin users: give each committee member their own login.
+- Activity log: who added, edited or deleted what, and when.
+- Long text fields accept `## Heading`, `- list`, `> quote`, `**bold**` and `[text](https://link)`.
+- Email (optional, set `SMTP_*` in `.env`): notifications, receipts to donors, password reset.
 
 ## Where things are
 

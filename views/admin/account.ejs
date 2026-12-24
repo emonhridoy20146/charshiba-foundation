@@ -8,4 +8,9 @@
   <div class="fld"><label for="n2">New password again</label><input id="n2" type="password" name="confirm" required autocomplete="new-password"></div>
   <p class="form__act"><button class="b b--main">Change password</button></p>
 </form>
+<form class="form card form--narrow" method="post" action="/admin/account/email">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="fld"><label for="e">Your email</label><input id="e" type="email" name="email" value="<%= me.email %>" autocomplete="email"><small>Used only to send you a reset link if you forget your password<%= mailOn ? '' : ' (works once outgoing email is set up on the server)' %>.</small></div>
+  <p class="form__act"><button class="b">Save email</button></p>
+</form>
 <%- include('_bottom') %>

@@ -22,6 +22,7 @@
   </nav>
   <div class="side__foot">
     <a href="/" target="_blank" rel="noopener">View website</a>
+    <a href="/admin/log">Activity log</a>
     <a href="/admin/users">Admin users</a>
     <a href="/admin/account">Account (<%= user.username %>)</a>
     <form method="post" action="/admin/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button>Log out</button></form>

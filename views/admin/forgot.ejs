@@ -1,0 +1,10 @@
+<%- include('_top', { title: 'Forgot password' }) %>
+<form class="login" method="post" action="/admin/forgot">
+  <h1>Forgot password</h1>
+  <% if (sent) { %><p>If that address belongs to an admin user, a reset link is on its way. It works for one hour.</p><a href="/admin/login">Back to log in</a>
+  <% } else { %><p>Enter the email saved on your admin account.</p>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label>Email<input type="email" name="email" required autocomplete="email" autofocus></label>
+  <button class="b b--main">Send reset link</button><a href="/admin/login">Back to log in</a><% } %>
+</form>
+<%- include('_bottom') %>

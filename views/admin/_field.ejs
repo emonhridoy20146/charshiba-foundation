@@ -17,5 +17,6 @@
   <% } else { %><input id="<%= id %>" name="<%= f.n %>" value="<%= v %>" type="<%= f.t === 'date' ? 'date' : f.t === 'number' || f.t === 'money' ? 'number' : 'text' %>"<%- f.t === 'money' ? ' step="0.01" min="0"' : f.t === 'number' ? ' step="any"' : '' %><%= f.req ? ' required' : '' %><%= /_bn$/.test(f.n) ? ' lang=bn' : '' %>>
   <% } %>
   <% if (f.hint) { %><small><%= f.hint %></small><% } %>
+  <% if (f.t === 'longtext') { %><small>Leave an empty line between paragraphs. Optional marks: <code>## Heading</code>, <code>- list item</code>, <code>&gt; quotation</code>, <code>**bold**</code>, <code>[link text](https://address)</code>.</small><% } %>
 </div>
 <% } %>

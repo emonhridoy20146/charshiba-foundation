@@ -1,0 +1,9 @@
+<%- include('_top', { title: 'Activity log' }) %>
+<header class="top"><h1>Activity log</h1></header>
+<p class="help">Every change to the accounts and the website, with who made it and when (UTC). Entries cannot be edited or removed from the admin panel.</p>
+<div class="tw"><table class="t t--list"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr></thead><tbody>
+<% rows.forEach(r => { %><tr><td class="nw"><%= r.at %></td><td><%= r.username %></td><td><%= r.action %></td><td><%= r.detail %></td></tr><% }) %>
+<% if (!rows.length) { %><tr><td colspan="4" class="empty">Nothing recorded yet.</td></tr><% } %>
+</tbody></table></div>
+<p class="pager"><% if (page > 1) { %><a class="b" href="?page=<%= page - 1 %>">Newer</a><% } %><% if (more) { %><a class="b" href="?page=<%= page + 1 %>">Older</a><% } %></p>
+<%- include('_bottom') %>

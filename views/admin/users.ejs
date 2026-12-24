@@ -1,8 +1,8 @@
 <%- include('_top', { title: 'Admin users' }) %>
 <header class="top"><h1>Admin users</h1></header>
 <p class="help">Everyone listed here can log in and change the website and the accounts. Give each committee member their own login instead of sharing one password, and remove a login when someone leaves.</p>
-<div class="tw"><table class="t t--list"><thead><tr><th>Username</th><th>Added</th><th></th></tr></thead><tbody>
-<% users.forEach(u => { %><tr><td><b><%= u.username %></b><% if (u.id === user.id) { %> <span class="tag">you</span><% } %></td><td><%= u.created_at %></td>
+<div class="tw"><table class="t t--list"><thead><tr><th>Username</th><th>Email</th><th>Added</th><th></th></tr></thead><tbody>
+<% users.forEach(u => { %><tr><td><b><%= u.username %></b><% if (u.id === user.id) { %> <span class="tag">you</span><% } %></td><td><%= u.email || 'none' %></td><td><%= u.created_at %></td>
   <td class="r"><% if (u.id !== user.id) { %><form method="post" action="/admin/users/<%= u.id %>/delete" data-confirm="Remove the login for <%= u.username %>?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="b b--danger">Remove</button></form><% } %></td></tr><% }) %>
 </tbody></table></div>
 <form class="form card form--narrow" method="post" action="/admin/users" style="margin-top:1.5rem">
@@ -10,6 +10,7 @@
   <h2 style="grid-column:1/-1">Add a user</h2>
   <% if (error) { %><p class="err" role="alert"><%= error %></p><% } %>
   <div class="fld"><label for="u">Username</label><input id="u" name="username" required autocomplete="off"></div>
+  <div class="fld"><label for="em">Email (optional, for password reset)</label><input id="em" type="email" name="email" autocomplete="off"></div>
   <div class="fld"><label for="p">Password</label><input id="p" type="password" name="password" required minlength="10" autocomplete="new-password"><small>At least 10 characters.</small></div>
   <p class="form__act"><button class="b b--main">Add user</button></p>
 </form>
