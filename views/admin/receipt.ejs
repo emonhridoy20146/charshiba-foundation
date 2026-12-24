@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Receipt <%= d.receipt_no %></title><link rel="stylesheet" href="/css/admin.css"></head>
+<body class="rc-body">
+<p class="rc-tools"><button class="b b--main" type="button" data-print>Print or save as PDF</button> <a class="b" href="/admin/r/donations/<%= d.id %>">Back</a></p>
+<article class="rc">
+  <header><div><h1><%= S.org_name_en %></h1><p lang="bn"><%= S.org_name_bn %></p><p><%= S.address_en %></p>
+    <% if (S.reg_no) { %><p>Registration: <%= S.reg_no %><%= S.reg_authority_en ? ', ' + S.reg_authority_en : '' %></p><% } %>
+    <p><%= [S.phone, S.email].filter(Boolean).join('  |  ') %></p></div>
+    <div class="rc__no"><span>Donation receipt / অনুদান রসিদ</span><b><%= d.receipt_no || '(no number)' %></b><span><%= date(d.date) %></span></div></header>
+  <dl>
+    <div><dt>Received with thanks from / দাতার নাম</dt><dd><%= d.donor_name %></dd></div>
+    <div><dt>Country / দেশ</dt><dd><%= d.donor_country %></dd></div>
+    <div><dt>Amount / পরিমাণ</dt><dd class="rc__amt"><%= d.currency === 'BDT' ? bdt(d.amount_bdt) : `${d.currency} ${new Intl.NumberFormat('en-US').format(d.amount)}` %><% if (d.currency !== 'BDT' && d.amount_bdt) { %> <small>(credited as <%= bdt(d.amount_bdt) %>)</small><% } %></dd></div>
+    <div><dt>Received by / মাধ্যম</dt><dd><%= d.method %><%= d.reference ? ', ref. ' + d.reference : '' %></dd></div>
+    <div><dt>Given for / উদ্দেশ্য</dt><dd><%= d.program || 'General fund' %></dd></div>
+  </dl>
+  <p class="rc__note">This gift is recorded in the foundation's public account book.</p>
+  <footer><span>Received by / গ্রহণকারী</span><span>Treasurer / কোষাধ্যক্ষ</span></footer>
+</article>
+<script src="/js/admin.js" defer></script>
+</body></html>

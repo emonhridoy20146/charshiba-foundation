@@ -7,6 +7,7 @@
   <p class="form__act">
     <% if (R.table !== 'messages') { %><button class="b b--main">Save</button><% } %>
     <% if (isNew && ['donations','expenses','gallery'].includes(resKey)) { %><button class="b" name="_again" value="1">Save and add another</button><% } %>
+    <% if (!isNew && R.table === 'donations' && row.status === 'verified') { %><a class="b" href="/admin/receipt/<%= row.id %>" target="_blank">Print receipt</a><% } %>
     <a class="b b--quiet" href="/admin/r/<%= resKey %>">Cancel</a>
   </p>
 </form>

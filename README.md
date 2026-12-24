@@ -40,6 +40,13 @@ and the ledger) and `uploads/` (photographs and receipts). Copy that folder regu
 3. Site settings: registration details, contact, bank / bKash details.
 4. Site settings > Launch: switch off the preview ribbon.
 
+## Admin extras
+
+- Donations get a receipt number (R-year-0001) when verified; open a donation and choose "Print receipt".
+- Expenses get a voucher number (V-year-0001) when the field is left empty.
+- Documents: upload audit and annual report PDFs; they are listed on the transparency page.
+- Admin users: give each committee member their own login.
+
 ## Where things are
 
 - `server.js` routes, `db.js` schema and first-run sample content

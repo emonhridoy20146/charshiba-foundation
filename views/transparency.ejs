@@ -51,6 +51,10 @@
   <div class="tbl-wrap"><table class="tbl tbl--ledger"><thead><tr><th><%= t('t_date') %></th><th><%= t('t_desc') %></th><th><%= t('t_cat') %></th><th class="r"><%= t('t_amount') %></th></tr></thead>
     <tbody><% recent.forEach(e => { %><tr><td class="nw"><%= date(e.date) %></td><td><%= e.description %><% if (e.ptitle_en) { %><small><%= L(e,'ptitle') %></small><% } %></td><td><%= cat(e.category) %></td><td class="r nw"><%= money(e.amount_bdt) %></td></tr><% }) %></tbody></table></div>
   <% } %>
+  <% if (docs.length) { %>
+  <h2 class="h3 docs__h"><%= t('t_docs') %></h2>
+  <ul class="docs"><% docs.forEach(d => { %><li><span><b><%= L(d,'title') %></b><small><%= d.year %></small></span><a class="link" href="/uploads/<%= d.file %>" target="_blank" rel="noopener"><%= t('t_download') %></a></li><% }) %></ul>
+  <% } %>
   <p class="note"><%= t('t_note').replace('{rate}', num(parseFloat(S.usd_rate) || 120)) %></p>
 </section>
 <%- include('partials/cta') %>

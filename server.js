@@ -148,6 +148,7 @@ pub.get('/gallery', (req, res) => res.render('gallery', {
 }));
 pub.get('/transparency', (req, res) => res.render('transparency', {
   fin: finance(),
+  docs: db.prepare("SELECT * FROM documents WHERE published=1 AND file<>'' ORDER BY year DESC, sort, id DESC").all(),
   recent: db.prepare('SELECT e.*, p.title_en ptitle_en, p.title_bn ptitle_bn FROM expenses e LEFT JOIN programs p ON p.id=e.program_id WHERE e.show_public=1 ORDER BY e.date DESC, e.id DESC LIMIT 25').all()
 }));
 pub.get('/donate', (req, res) => res.render('donate', { programs: programsAll(), sent: req.query.sent === '1', pick: parseInt(req.query.program) || 0 }));
@@ -186,7 +187,7 @@ pub.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\
 const admin = express.Router();
 const upload = multer({
   storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: 4 },
-  fileFilter: (req, file, cb) => cb(null, /^image\/(jpeg|png|webp|heic|heif|avif)$/.test(file.mimetype))
+  fileFilter: (req, file, cb) => cb(null, /^(image\/(jpeg|png|webp|heic|heif|avif)|application\/pdf)$/.test(file.mimetype))
 });
 async function saveImage(buffer) {
   const name = `${Date.now().toString(36)}-${crypto.randomBytes(5).toString('hex')}`;
@@ -194,6 +195,20 @@ async function saveImage(buffer) {
   await base.clone().resize({ width: 2200, height: 2200, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toFile(path.join(UPLOADS, `${name}.webp`));
   await base.clone().resize({ width: 900, height: 900, fit: 'inside', withoutEnlargement: true }).webp({ quality: 78 }).toFile(path.join(UPLOADS, `${name}-sm.webp`));
   return `${name}.webp`;
+}
+function savePdf(buffer) {
+  if (buffer.subarray(0, 5).toString() !== '%PDF-') throw Object.assign(new Error('That file is not a PDF.'), { userFacing: true });
+  const name = `${Date.now().toString(36)}-${crypto.randomBytes(5).toString('hex')}.pdf`;
+  fs.writeFileSync(path.join(UPLOADS, name), buffer);
+  return name;
+}
+const isImg = f => f && f.mimetype.startsWith('image/');
+// Next number in a yearly series such as R-2026-0007
+function nextNumber(table, col, prefix, date) {
+  const y = String(date || '').slice(0, 4) || new Date().getFullYear();
+  const last = db.prepare(`SELECT ${col} v FROM ${table} WHERE ${col} LIKE ? ORDER BY ${col} DESC LIMIT 1`).get(`${prefix}-${y}-%`);
+  const n = last ? parseInt(last.v.split('-').pop()) || 0 : 0;
+  return `${prefix}-${y}-${String(n + 1).padStart(4, '0')}`;
 }
 const flash = (req, msg) => { req.session.flash = msg; };
 
@@ -219,7 +234,11 @@ admin.post('/login', loginLimiter, checkCsrf, (req, res) => {
   req.session.csrf = crypto.randomBytes(18).toString('base64url');
   res.redirect('/admin');
 });
-admin.use((req, res, next) => (req.session.user ? next() : res.redirect('/admin/login')));
+admin.use((req, res, next) => {
+  if (req.session.user && db.prepare('SELECT 1 FROM users WHERE id=?').get(req.session.user.id)) return next();
+  req.session.user = null;
+  res.redirect('/admin/login');
+});
 admin.post('/logout', checkCsrf, (req, res) => { req.session = null; res.redirect('/admin/login'); });
 
 admin.get('/', (req, res) => {
@@ -272,7 +291,7 @@ admin.post('/settings', upload.any(), checkCsrf, async (req, res, next) => {
     for (const g of SETTING_GROUPS) for (const f of g.fields) {
       if (f.t === 'image') {
         const file = (req.files || []).find(x => x.fieldname === f.n);
-        if (file) set.run(f.n, await saveImage(file.buffer));
+        if (isImg(file)) set.run(f.n, await saveImage(file.buffer));
         else if (req.body[`remove_${f.n}`]) set.run(f.n, '');
       } else if (f.t === 'bool') set.run(f.n, req.body[f.n] ? '1' : '0');
       else if (f.n in req.body) set.run(f.n, clip(req.body[f.n], 8000));
@@ -296,6 +315,33 @@ admin.post('/account', checkCsrf, (req, res) => {
   fs.rmSync(path.join(DATA_DIR, 'FIRST_LOGIN.txt'), { force: true });
   flash(req, 'Password changed.');
   res.redirect('/admin');
+});
+
+// Printable money receipt for one donation
+admin.get('/receipt/:id', (req, res, next) => {
+  const d = db.prepare('SELECT d.*, p.title_en program FROM donations d LEFT JOIN programs p ON p.id=d.program_id WHERE d.id=?').get(req.params.id);
+  if (!d) return next();
+  res.render('admin/receipt', { d });
+});
+
+// Admin users
+admin.get('/users', (req, res) => res.render('admin/users', { users: db.prepare('SELECT id, username, created_at FROM users ORDER BY id').all(), error: '' }));
+admin.post('/users', checkCsrf, (req, res) => {
+  const username = clip(req.body.username, 40).toLowerCase(), pw = String(req.body.password || '');
+  let error = '';
+  if (!/^[a-z0-9._-]{3,40}$/.test(username)) error = 'Username: 3 to 40 letters, digits, dot, dash or underscore.';
+  else if (pw.length < 10) error = 'Password needs at least 10 characters.';
+  else if (db.prepare('SELECT 1 FROM users WHERE username=?').get(username)) error = 'That username is already taken.';
+  if (error) return res.status(400).render('admin/users', { users: db.prepare('SELECT id, username, created_at FROM users ORDER BY id').all(), error });
+  db.prepare('INSERT INTO users(username,password_hash) VALUES(?,?)').run(username, bcrypt.hashSync(pw, 11));
+  flash(req, `User "${username}" added. Give them the password in person; they can change it under Account.`);
+  res.redirect('/admin/users');
+});
+admin.post('/users/:id/delete', checkCsrf, (req, res) => {
+  const id = parseInt(req.params.id);
+  if (id === req.session.user.id) flash(req, 'You cannot remove your own account while logged in with it.');
+  else { db.prepare('DELETE FROM users WHERE id=?').run(id); flash(req, 'User removed.'); }
+  res.redirect('/admin/users');
 });
 
 // Generic content and ledger management, driven by resources.js
@@ -345,7 +391,13 @@ admin.post(['/r/:res', '/r/:res/:id'], R, upload.any(), checkCsrf, async (req, r
       switch (f.t) {
         case 'image': {
           const file = (req.files || []).find(x => x.fieldname === f.n);
-          if (file) vals[f.n] = await saveImage(file.buffer);
+          if (isImg(file)) vals[f.n] = await saveImage(file.buffer);
+          else if (b[`remove_${f.n}`]) vals[f.n] = '';
+          break;
+        }
+        case 'file': {
+          const file = (req.files || []).find(x => x.fieldname === f.n);
+          if (file) vals[f.n] = savePdf(file.buffer);
           else if (b[`remove_${f.n}`]) vals[f.n] = '';
           break;
         }
@@ -357,10 +409,13 @@ admin.post(['/r/:res', '/r/:res/:id'], R, upload.any(), checkCsrf, async (req, r
         case 'select': vals[f.n] = f.options.includes(raw) ? raw : f.options[0]; break;
         default: vals[f.n] = clip(raw, f.t === 'longtext' ? 20000 : 2000);
       }
-      if (f.req && f.t !== 'image' && (vals[f.n] === '' || vals[f.n] == null)) { flash(req, `"${f.l}" is required.`); return res.redirect(req.get('referer') || `/admin/r/${req.params.res}`); }
+      if (f.req && f.t !== 'image' && f.t !== 'file' && (vals[f.n] === '' || vals[f.n] == null)) { flash(req, `"${f.l}" is required.`); return res.redirect(`/admin/r/${req.params.res}/${id || 'new'}`); }
     }
     // Donations: when the gift is in taka, the taka value is the amount itself.
     if (r.table === 'donations' && vals.currency === 'BDT') vals.amount_bdt = vals.amount;
+    // Receipts and vouchers are numbered automatically when the field is left empty.
+    if (r.table === 'donations' && !vals.receipt_no && vals.status === 'verified') vals.receipt_no = nextNumber('donations', 'receipt_no', 'R', vals.date);
+    if (r.table === 'expenses' && !vals.voucher_no) vals.voucher_no = nextNumber('expenses', 'voucher_no', 'V', vals.date);
     if (r.fields.some(f => f.t === 'slug')) {
       const wanted = slugify(clip(b.slug, 80) || vals.title_en);
       const clash = db.prepare(`SELECT id FROM ${r.table} WHERE slug=? AND id<>?`).get(wanted, id || 0);
@@ -372,7 +427,10 @@ admin.post(['/r/:res', '/r/:res/:id'], R, upload.any(), checkCsrf, async (req, r
     else rowId = db.prepare(`INSERT INTO ${r.table}(${keys.join(',')}) VALUES(${keys.map(k => '@' + k).join(',')})`).run(vals).lastInsertRowid;
     flash(req, `${r.one} saved.`);
     res.redirect(b._again ? `/admin/r/${req.params.res}/new` : `/admin/r/${req.params.res}`);
-  } catch (e) { next(e); }
+  } catch (e) {
+    if (e.userFacing) { flash(req, e.message); return res.redirect(`/admin/r/${req.params.res}/${req.params.id || 'new'}`); }
+    next(e);
+  }
 });
 
 app.use('/admin', admin);

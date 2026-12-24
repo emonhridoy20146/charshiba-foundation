@@ -77,3 +77,16 @@ fieldset.form{border:1px solid var(--line);margin-inline:0} legend{font-weight:6
 .login label{display:grid;gap:.3rem;font-weight:560} .login input{min-height:2.8rem;padding:.5rem .7rem;border:1px solid #a9b9b5;border-radius:4px;font:inherit}
 @media (max-width:52rem){body{grid-template-columns:1fr}.side{position:static;height:auto}.side nav{grid-template-columns:1fr 1fr}.side nav p{grid-column:1/-1}.fld--half{grid-column:1/-1}}
 @media print{.side,.top__act,.bar button,.bar a{display:none}body{display:block;background:#fff}.card,.kpis div{break-inside:avoid}}
+/* printable receipt */
+.rc-body{display:block;padding:1.5rem;background:var(--bg)}
+.rc-tools{max-width:48rem;margin:0 auto 1rem;display:flex;gap:.5rem}
+.rc{max-width:48rem;margin:0 auto;background:#fff;border:1px solid var(--line);padding:2.5rem}
+.rc header{display:flex;justify-content:space-between;gap:2rem;padding-bottom:1.5rem;border-bottom:2px solid var(--ink)}
+.rc h1{font-size:1.6rem;font-weight:680;font-stretch:82%;line-height:1.1} .rc header p{color:var(--mute);font-size:.95rem}
+.rc__no{text-align:right;display:grid;gap:.2rem;align-content:start;color:var(--mute);font-size:.9rem;flex:none} .rc__no b{font-size:1.4rem;color:var(--ink)}
+.rc dl{margin:1rem 0} .rc dl div{display:grid;grid-template-columns:16rem 1fr;gap:1rem;padding:.8rem 0;border-bottom:1px solid var(--line)}
+.rc dt{color:var(--mute);font-size:.9rem} .rc dd{margin:0;font-weight:600} .rc__amt{font-size:1.5rem} .rc__amt small{font-size:.9rem;font-weight:450;color:var(--mute)}
+.rc__note{color:var(--mute);font-size:.9rem}
+.rc footer{display:flex;justify-content:space-between;margin-top:5rem} .rc footer span{border-top:1px solid var(--ink);padding-top:.4rem;min-width:13rem;text-align:center;font-size:.9rem}
+@media print{.rc-tools{display:none}.rc-body{padding:0;background:#fff}.rc{border:0;padding:0}}
+@media (max-width:40rem){.rc dl div{grid-template-columns:1fr;gap:0}.rc header{flex-direction:column}.rc__no{text-align:left}}

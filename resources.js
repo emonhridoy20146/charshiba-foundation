@@ -124,6 +124,19 @@ const resources = {
       { n: 'published', l: 'Show on the website', t: 'bool', def: 1 }
     ]
   },
+  documents: {
+    group: 'Website', label: 'Documents', bn: 'নথিপত্র', one: 'Document', table: 'documents', order: 't.year DESC, t.sort, t.id DESC', search: ['title_en', 'title_bn'],
+    list: [['title_en', 'Title'], ['kind', 'Type'], ['year', 'Year'], ['file', 'File', 'file'], ['published', 'Live', 'bool']],
+    help: 'Audit reports, annual reports and registration certificates as PDF files. Published documents are listed on the transparency page for donors to download.',
+    fields: [
+      ...bi('title', 'Title', 'text', { req: true }),
+      { n: 'kind', l: 'Type', t: 'select', options: ['Annual report', 'Audit report', 'Registration certificate', 'Other'], half: true },
+      { n: 'year', l: 'Year', t: 'text', half: true },
+      { n: 'file', l: 'PDF file', t: 'file' },
+      { n: 'sort', l: 'Display order', t: 'number', def: 0, half: true },
+      { n: 'published', l: 'Show on the website', t: 'bool', def: 1 }
+    ]
+  },
   messages: {
     group: 'Inbox', label: 'Messages', bn: 'বার্তা', one: 'Message', table: 'messages', order: 't.is_read, t.id DESC', search: ['name', 'email', 'subject'], noCreate: true,
     list: [['created_at', 'Received'], ['name', 'From'], ['country', 'Country'], ['subject', 'Subject'], ['is_read', 'Read', 'bool']],

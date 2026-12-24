@@ -325,6 +325,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .split__key div:last-child dt::before{background:var(--turmeric)}
 .split__key dd{font-size:1.3rem;font-weight:640;font-variant-numeric:tabular-nums} .split__key small{font-size:.9rem;color:var(--mute);font-weight:500}
 .trecent{padding-block:clamp(3rem,6vw,5rem) var(--sec)}
+.docs__h{margin-top:clamp(3rem,6vw,5rem)}
+.docs li{display:flex;justify-content:space-between;align-items:center;gap:1.5rem;padding:1rem 0;border-bottom:1px solid var(--line)}
+.docs li:first-child{border-top:2px solid var(--ink)}
+.docs b{font-weight:600;display:block}.docs small{color:var(--mute)}
 .note{margin-top:1.5rem;font-size:.9rem;color:var(--mute);max-width:60ch}
 @media (max-width:52rem){.tsum,.tgrid{grid-template-columns:1fr}}
 

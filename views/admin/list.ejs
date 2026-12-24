@@ -21,6 +21,7 @@
   <% rows.forEach(row => { %><tr class="<%= row.is_demo ? 'demo' : '' %><%= R.table === 'messages' && !row.is_read ? ' unread' : '' %>">
     <% R.list.forEach((c, i) => { const v = row[c[0]]; %><td class="<%= c[2] === 'money' ? 'r nw' : '' %>">
       <% if (c[2] === 'image') { %><% if (v) { %><img class="thumb" src="/uploads/<%= v.replace(/\.webp$/, '-sm.webp') %>" alt=""><% } else { %><span class="thumb thumb--none">no photo</span><% } %>
+      <% } else if (c[2] === 'file') { %><% if (v) { %><a href="/uploads/<%= v %>" target="_blank">PDF</a><% } else { %>none<% } %>
       <% } else if (c[2] === 'money') { %><%= bdt(v) %>
       <% } else if (c[2] === 'bool') { %><%= v ? 'Yes' : 'No' %>
       <% } else if (c[2] === 'status') { %><span class="tag tag--<%= v %>"><%= v %></span>

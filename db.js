@@ -65,6 +65,10 @@ CREATE TABLE IF NOT EXISTS messages (
   id INTEGER PRIMARY KEY, name TEXT, email TEXT, country TEXT DEFAULT '', subject TEXT DEFAULT '', body TEXT,
   is_read INTEGER DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS documents (
+  id INTEGER PRIMARY KEY, title_en TEXT NOT NULL, title_bn TEXT DEFAULT '', kind TEXT DEFAULT 'Annual report',
+  year TEXT DEFAULT '', file TEXT DEFAULT '', sort INTEGER DEFAULT 0, published INTEGER DEFAULT 1
+);
 CREATE INDEX IF NOT EXISTS idx_don_date ON donations(date);
 CREATE INDEX IF NOT EXISTS idx_exp_date ON expenses(date);
 `);

@@ -10,6 +10,9 @@
   <% } else if (f.t === 'image') { %>
     <% if (v) { %><p class="imgprev"><a href="/uploads/<%= v %>" target="_blank"><img src="/uploads/<%= v.replace(/\.webp$/, '-sm.webp') %>" alt=""></a><label class="rm"><input type="checkbox" name="remove_<%= f.n %>" value="1"> Remove this photo</label></p><% } %>
     <input id="<%= id %>" type="file" name="<%= f.n %>" accept="image/jpeg,image/png,image/webp,image/heic,image/avif"><small>JPG or PNG from a phone or camera, up to 15 MB. It is resized automatically.</small>
+  <% } else if (f.t === 'file') { %>
+    <% if (v) { %><p class="imgprev"><a href="/uploads/<%= v %>" target="_blank">Open current PDF</a><label class="rm"><input type="checkbox" name="remove_<%= f.n %>" value="1"> Remove this file</label></p><% } %>
+    <input id="<%= id %>" type="file" name="<%= f.n %>" accept="application/pdf"><small>PDF only, up to 15 MB.</small>
   <% } else if (f.t === 'slug') { %><input id="<%= id %>" name="<%= f.n %>" value="<%= v %>" placeholder="made from the English title if left empty">
   <% } else { %><input id="<%= id %>" name="<%= f.n %>" value="<%= v %>" type="<%= f.t === 'date' ? 'date' : f.t === 'number' || f.t === 'money' ? 'number' : 'text' %>"<%- f.t === 'money' ? ' step="0.01" min="0"' : f.t === 'number' ? ' step="any"' : '' %><%= f.req ? ' required' : '' %><%= /_bn$/.test(f.n) ? ' lang=bn' : '' %>>
   <% } %>
