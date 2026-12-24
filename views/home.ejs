@@ -1,0 +1,112 @@
+<%- include('partials/head', { page: 'home' }) %>
+
+<section class="hero" data-hero>
+  <%- include('partials/scene') %>
+  <div class="wrap hero__copy" data-hero-copy>
+    <h1 class="hero__title" data-split><%= L(S,'hero_title') %></h1>
+    <p class="hero__sub" data-hero-fade><%= L(S,'hero_sub') %></p>
+    <p class="hero__cta" data-hero-fade>
+      <a class="btn btn--give" href="<%= url('/donate') %>"><%= t('donate') %></a>
+      <a class="btn btn--line" href="<%= url('/programs') %>"><%= t('see_work') %></a>
+    </p>
+  </div>
+</section>
+
+<section class="statement">
+  <div class="wrap statement__grid">
+    <p class="statement__text" data-words><%= L(S,'intro') %></p>
+    <div class="statement__aside">
+      <h2 class="label"><%= t('mission') %></h2>
+      <p><%= L(S,'mission') %></p>
+      <a class="link" href="<%= url('/about') %>"><%= t('nav_about') %></a>
+    </div>
+  </div>
+  <% if (stats.length) { %>
+  <dl class="wrap stats">
+    <% stats.forEach(s => { %><div class="stat"><dd><span data-count="<%= s.value %>"><%= num(s.value) %></span><%= s.suffix %></dd><dt><%= L(s,'label') %></dt></div><% }) %>
+  </dl>
+  <% } %>
+</section>
+
+<section class="work" data-hscroll>
+  <div class="work__pin">
+    <div class="wrap work__head">
+      <h2 class="h2"><%= t('programs_title') %></h2>
+      <a class="link" href="<%= url('/programs') %>"><%= t('programs_all') %></a>
+    </div>
+    <div class="work__track" data-track>
+      <% programs.forEach((p, i) => { %>
+      <a class="pcard" href="<%= url('/programs/' + p.slug) %>">
+        <figure class="pcard__img"><%- include('partials/photo', { src: p.image, alt: L(p,'title'), seed: i, size: 'sm' }) %></figure>
+        <h3 class="pcard__title"><%= L(p,'title') %></h3>
+        <p class="pcard__sum"><%= L(p,'summary') %></p>
+      </a>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<section class="band<%= S.banner_image ? '' : ' band--plain' %>">
+  <% if (S.banner_image) { %><div class="band__img" data-parallax><%- include('partials/photo', { src: S.banner_image, alt: '' }) %></div><% } %>
+  <blockquote class="wrap band__quote">
+    <p data-split-scroll>“<%= L(S,'quote') %>”</p>
+    <footer><%= L(S,'quote_by') %></footer>
+  </blockquote>
+</section>
+
+<section class="ledger">
+  <div class="wrap ledger__grid">
+    <div class="ledger__intro">
+      <h2 class="h2"><%= t('ledger_title') %></h2>
+      <p><%= t('ledger_sub') %></p>
+      <dl class="totals">
+        <div><dt><%= t('received') %></dt><dd><%= money(fin.received) %><small><%= usd(fin.received) %></small></dd></div>
+        <div><dt><%= t('spent') %></dt><dd><%= money(fin.spent) %><small><%= usd(fin.spent) %></small></dd></div>
+        <div><dt><%= t('balance') %></dt><dd><%= money(fin.balance) %><small><%= usd(fin.balance) %></small></dd></div>
+      </dl>
+      <a class="btn btn--light" href="<%= url('/transparency') %>"><%= t('read_ledger') %></a>
+    </div>
+    <div class="khata" data-reveal-up>
+      <p class="khata__head"><span><%= t('t_by_category') %></span><span><%= t('t_amount') %></span></p>
+      <% if (!fin.byCategory.length) { %><p class="khata__row"><span><%= t('t_empty') %></span></p><% } %>
+      <% const maxCat = Math.max(1, ...fin.byCategory.map(c => c.v)); fin.byCategory.slice(0, 7).forEach(c => { %>
+      <p class="khata__row"><span><%= cat(c.k) %></span><b><%= money(c.v) %></b><i data-bar style="--w:<%= (c.v / maxCat * 100).toFixed(1) %>%"></i></p>
+      <% }) %>
+      <p class="khata__sum"><span><%= t('spent') %></span><b><%= money(fin.spent) %></b></p>
+    </div>
+  </div>
+</section>
+
+<% if (stories.length) { %>
+<section class="stories">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="h2"><%= t('stories_title') %></h2><a class="link" href="<%= url('/stories') %>"><%= t('stories_all') %></a></div>
+    <div class="stories__grid">
+      <% stories.forEach((s, i) => { %>
+      <a class="story<%= i === 0 ? ' story--lead' : '' %>" href="<%= url('/stories/' + s.slug) %>">
+        <figure class="story__img" data-reveal><%- include('partials/photo', { src: s.image, alt: '', seed: i + 2, size: i === 0 ? '' : 'sm' }) %></figure>
+        <div class="story__txt"><time datetime="<%= s.date %>"><%= date(s.date) %></time><h3><%= L(s,'title') %></h3><p><%= L(s,'excerpt') %></p></div>
+      </a>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<section class="place">
+  <div class="wrap place__grid">
+    <div>
+      <h2 class="label"><%= t('place_title') %></h2>
+      <ol class="ladder" data-ladder>
+        <% t('places').forEach((p, i) => { %><li style="--i:<%= i %>"><%= p %></li><% }) %>
+      </ol>
+    </div>
+    <div class="place__txt">
+      <p><%= L(S,'reach') %></p>
+      <% if (S.map_embed_url && /^https:\/\/(www|maps)\.google\.com\//.test(S.map_embed_url)) { %><iframe class="map" src="<%= S.map_embed_url %>" loading="lazy" title="Map" referrerpolicy="no-referrer-when-downgrade"></iframe><% } %>
+    </div>
+  </div>
+</section>
+
+<%- include('partials/cta') %>
+<%- include('partials/foot') %>

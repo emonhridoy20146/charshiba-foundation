@@ -1,0 +1,18 @@
+<% const v = row[f.n] ?? ''; const id = 'f_' + f.n; %>
+<% if (f.t === 'bool') { %>
+  <label class="fld fld--check"><input type="checkbox" name="<%= f.n %>" value="1"<%= (v === 1 || v === '1' || v === true) ? ' checked' : '' %>> <span><%= f.l %></span><% if (f.hint) { %><small><%= f.hint %></small><% } %></label>
+<% } else { %>
+<div class="fld<%= f.half ? ' fld--half' : '' %>">
+  <label for="<%= id %>"><%= f.l %><% if (f.req) { %> <abbr title="required">*</abbr><% } %></label>
+  <% if (f.t === 'textarea' || f.t === 'longtext') { %><textarea id="<%= id %>" name="<%= f.n %>" rows="<%= f.t === 'longtext' ? 12 : 3 %>"<%= f.req ? ' required' : '' %><%= /_bn$/.test(f.n) ? ' lang=bn' : '' %>><%= v %></textarea>
+  <% } else if (f.t === 'select') { %><select id="<%= id %>" name="<%= f.n %>"><% f.options.forEach(o => { %><option<%= v === o ? ' selected' : '' %>><%= o %></option><% }) %></select>
+  <% } else if (f.t === 'fk') { %><select id="<%= id %>" name="<%= f.n %>"><option value=""><%= f.empty || 'None' %></option><% programs.forEach(p => { %><option value="<%= p.id %>"<%= v === p.id ? ' selected' : '' %>><%= p.title_en %></option><% }) %></select>
+  <% } else if (f.t === 'image') { %>
+    <% if (v) { %><p class="imgprev"><a href="/uploads/<%= v %>" target="_blank"><img src="/uploads/<%= v.replace(/\.webp$/, '-sm.webp') %>" alt=""></a><label class="rm"><input type="checkbox" name="remove_<%= f.n %>" value="1"> Remove this photo</label></p><% } %>
+    <input id="<%= id %>" type="file" name="<%= f.n %>" accept="image/jpeg,image/png,image/webp,image/heic,image/avif"><small>JPG or PNG from a phone or camera, up to 15 MB. It is resized automatically.</small>
+  <% } else if (f.t === 'slug') { %><input id="<%= id %>" name="<%= f.n %>" value="<%= v %>" placeholder="made from the English title if left empty">
+  <% } else { %><input id="<%= id %>" name="<%= f.n %>" value="<%= v %>" type="<%= f.t === 'date' ? 'date' : f.t === 'number' || f.t === 'money' ? 'number' : 'text' %>"<%- f.t === 'money' ? ' step="0.01" min="0"' : f.t === 'number' ? ' step="any"' : '' %><%= f.req ? ' required' : '' %><%= /_bn$/.test(f.n) ? ' lang=bn' : '' %>>
+  <% } %>
+  <% if (f.hint) { %><small><%= f.hint %></small><% } %>
+</div>
+<% } %>

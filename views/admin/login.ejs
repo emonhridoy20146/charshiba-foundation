@@ -1,0 +1,11 @@
+<%- include('_top', { title: 'Log in' }) %>
+<form class="login" method="post" action="/admin/login">
+  <h1>Charshiba Manob Kollan Foundation</h1>
+  <p>Admin panel</p>
+  <% if (error) { %><p class="err" role="alert"><%= error %></p><% } %>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label>Username<input name="username" required autocomplete="username" autofocus></label>
+  <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
+  <button class="b b--main">Log in</button>
+</form>
+<%- include('_bottom') %>

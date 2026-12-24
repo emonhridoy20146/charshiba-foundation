@@ -1,0 +1,12 @@
+<%- include('partials/head', { title: t('gallery_title') }) %>
+<header class="phead"><div class="wrap"><h1 class="phead__title" data-split><%= t('gallery_title') %></h1>
+  <p class="filters" data-filters>
+    <button type="button" class="is-on" data-f="all"><%= t('all') %></button>
+    <% programs.filter(p => photos.some(g => g.program_id === p.id)).forEach(p => { %><button type="button" data-f="<%= p.id %>"><%= L(p,'title') %></button><% }) %>
+  </p>
+</div></header>
+<section class="wrap"><div class="grid-photos grid-photos--all">
+  <% photos.forEach((g, i) => { %><figure class="gphoto" data-zoom data-p="<%= g.program_id || '' %>"><%- include('partials/photo', { src: g.image, alt: L(g,'caption'), seed: i, size: 'sm', full: true }) %><figcaption><%= L(g,'caption') %></figcaption></figure><% }) %>
+</div></section>
+<%- include('partials/cta') %>
+<%- include('partials/foot') %>

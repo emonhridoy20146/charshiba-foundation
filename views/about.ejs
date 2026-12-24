@@ -1,0 +1,37 @@
+<%- include('partials/head', { title: t('nav_about') }) %>
+<header class="phead"><div class="wrap">
+  <h1 class="phead__title" data-split><%= t('about_title') %></h1>
+</div></header>
+<section class="wrap about">
+  <figure class="about__img" data-reveal><%- include('partials/photo', { src: S.about_image, alt: '', seed: 3 }) %></figure>
+  <div class="prose about__txt"><%- paras(L(S,'about')) %></div>
+  <dl class="facts">
+    <% if (S.founded_year) { %><div><dt><%= t('founded') %></dt><dd><%= S.founded_year %></dd></div><% } %>
+    <% if (S.reg_no) { %><div><dt><%= t('registration') %></dt><dd><%= S.reg_no %><% if (L(S,'reg_authority')) { %><br><%= L(S,'reg_authority') %><% } %></dd></div><% } %>
+    <div><dt><%= t('based') %></dt><dd><%= L(S,'address') %></dd></div>
+    <div><dt><%= t('mission') %></dt><dd><%= L(S,'mission') %></dd></div>
+  </dl>
+</section>
+<% if (milestones.length) { %>
+<section class="journey"><div class="wrap">
+  <h2 class="h2"><%= t('journey') %></h2>
+  <ol class="timeline">
+    <% milestones.forEach(m => { %><li><span class="timeline__year"><%= m.year %></span><div><h3><%= L(m,'title') %></h3><p><%= L(m,'text') %></p></div></li><% }) %>
+  </ol>
+</div></section>
+<% } %>
+<% if (team.length) { %>
+<section class="wrap people">
+  <h2 class="h2"><%= t('people') %></h2>
+  <ul class="people__grid">
+    <% team.forEach((m, i) => { %><li><figure><%- include('partials/photo', { src: m.photo, alt: L(m,'name'), seed: i, size: 'sm' }) %></figure><h3><%= L(m,'name') %></h3><p><%= L(m,'role') %></p></li><% }) %>
+  </ul>
+</section>
+<% } %>
+<section class="place"><div class="wrap place__grid">
+  <div><h2 class="label"><%= t('place_title') %></h2><ol class="ladder" data-ladder><% t('places').forEach((p, i) => { %><li style="--i:<%= i %>"><%= p %></li><% }) %></ol></div>
+  <div class="place__txt"><p><%= L(S,'reach') %></p>
+  <% if (S.map_embed_url && /^https:\/\/(www|maps)\.google\.com\//.test(S.map_embed_url)) { %><iframe class="map" src="<%= S.map_embed_url %>" loading="lazy" title="Map"></iframe><% } %></div>
+</div></section>
+<%- include('partials/cta') %>
+<%- include('partials/foot') %>

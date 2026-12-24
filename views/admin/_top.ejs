@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title><%= locals.title || 'Admin' %> | Charshiba admin</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<% if (user) { const groups = {}; Object.entries(resources).forEach(([k, r]) => (groups[r.group] ??= []).push([k, r])); %>
+<aside class="side">
+  <a class="side__brand" href="/admin"><b>Charshiba</b><small>Foundation admin</small></a>
+  <nav>
+    <a href="/admin"<%- path === '/' ? ' aria-current="page"' : '' %>>Overview <small>সারসংক্ষেপ</small></a>
+    <% ['Accounts', 'Website', 'Inbox'].forEach(g => { %>
+      <p><%= g %></p>
+      <% (groups[g] || []).forEach(([k, r]) => { %><a href="/admin/r/<%= k %>"<%- path.startsWith('/r/' + k) ? ' aria-current="page"' : '' %>><%= r.label %> <small><%= r.bn %></small><% if (badges[k]) { %><i><%= badges[k] %></i><% } %></a><% }) %>
+      <% if (g === 'Accounts') { %><a href="/admin/finance"<%- path === '/finance' ? ' aria-current="page"' : '' %>>Reports <small>হিসাব-নিকাশ</small></a><% } %>
+      <% if (g === 'Website') { %><a href="/admin/settings"<%- path === '/settings' ? ' aria-current="page"' : '' %>>Site settings <small>সেটিংস</small></a><% } %>
+    <% }) %>
+  </nav>
+  <div class="side__foot">
+    <a href="/" target="_blank" rel="noopener">View website</a>
+    <a href="/admin/account">Account (<%= user.username %>)</a>
+    <form method="post" action="/admin/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button>Log out</button></form>
+  </div>
+</aside>
+<% } %>
+<main class="main<%= user ? '' : ' main--bare' %>">
+<% if (flash) { %><p class="flash" role="status"><%= flash %></p><% } %>

@@ -1,0 +1,33 @@
+<%- include('partials/head', { title: L(p,'title'), description: L(p,'summary'), ogImage: img(p.image) }) %>
+<header class="phead"><div class="wrap">
+  <a class="crumb" href="<%= url('/programs') %>"><%= t('nav_work') %></a>
+  <h1 class="phead__title" data-split><%= L(p,'title') %></h1>
+  <p class="phead__lead"><%= L(p,'summary') %></p>
+</div></header>
+<figure class="wide" data-parallax><%- include('partials/photo', { src: p.image, alt: L(p,'title'), seed: p.id }) %></figure>
+<section class="wrap article">
+  <div class="prose"><%- paras(L(p,'body')) %></div>
+  <aside class="article__side">
+    <dl class="facts facts--stack">
+      <% if (p.started_year) { %><div><dt><%= t('started') %></dt><dd><%= p.started_year %></dd></div><% } %>
+      <% if (spent > 0) { %><div><dt><%= t('spent') %></dt><dd><%= money(spent) %></dd></div><% } %>
+      <% if (L(p,'reach')) { %><div><dt><%= t('where') %></dt><dd><%= L(p,'reach') %></dd></div><% } %>
+    </dl>
+    <a class="btn btn--give" href="<%= url('/donate') %>?program=<%= p.id %>"><%= t('support_this') %></a>
+  </aside>
+</section>
+<% if (photos.length) { %>
+<section class="wrap"><div class="grid-photos">
+  <% photos.forEach((g, i) => { %><figure class="gphoto" data-zoom><%- include('partials/photo', { src: g.image, alt: L(g,'caption'), seed: i + 1, size: 'sm', full: true }) %><figcaption><%= L(g,'caption') %></figcaption></figure><% }) %>
+</div></section>
+<% } %>
+<% if (stories.length) { %>
+<section class="wrap related"><h2 class="h2"><%= t('related_stories') %></h2><div class="cards">
+  <% stories.forEach((s, i) => { %><a class="story" href="<%= url('/stories/' + s.slug) %>"><figure class="story__img"><%- include('partials/photo', { src: s.image, alt: '', seed: i + 2, size: 'sm' }) %></figure><div class="story__txt"><time><%= date(s.date) %></time><h3><%= L(s,'title') %></h3></div></a><% }) %>
+</div></section>
+<% } %>
+<section class="wrap others"><h2 class="label"><%= t('other_programs') %></h2>
+  <ul class="others__list"><% others.forEach(o => { %><li><a href="<%= url('/programs/' + o.slug) %>"><%= L(o,'title') %></a></li><% }) %></ul>
+</section>
+<%- include('partials/cta') %>
+<%- include('partials/foot') %>

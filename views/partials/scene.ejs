@@ -1,0 +1,51 @@
+<% /* The hero landscape: six drawn layers that move at different depths as the page scrolls. */
+const rnd = i => { const x = Math.sin(i * 127.1) * 43758.5453; return x - Math.floor(x); };
+const VB = 'viewBox="0 0 1600 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true"'; %>
+<div class="scene" aria-hidden="true">
+<svg width="0" height="0" style="position:absolute"><defs>
+  <g id="palm" fill="none" stroke-linecap="round">
+    <path d="M0 0q-7-60 5-128" stroke-width="5.500"/>
+    <g stroke-width="4"><path d="M5-128q-34-24-62-4"/><path d="M5-128q-40-6-58 26"/><path d="M5-128q-18 6-30 44"/><path d="M5-128q8-36 44-40"/><path d="M5-128q34-20 64 4"/><path d="M5-128q36 0 52 34"/><path d="M5-128q14 12 20 48"/><path d="M5-128q-14-34-44-40"/></g>
+  </g>
+  <g id="hut"><path d="M-6 0 40-26 86 0z"/><path d="M4 0h72v30H4z" opacity=".82"/><path d="M34 10h12v20H34z" fill="#082a2f"/></g>
+  <g id="tree"><circle cx="0" cy="-34" r="26"/><circle cx="-22" cy="-22" r="18"/><circle cx="22" cy="-20" r="20"/><path d="M-3 0h6v-24h-6z"/></g>
+</defs></svg>
+
+<div class="scene__layer" data-depth=".62"><svg <%- VB %>>
+  <circle cx="1130" cy="318" r="150" fill="#fff3cf" opacity=".28"/><circle cx="1130" cy="318" r="78" fill="#fff6dc"/>
+</svg></div>
+
+<div class="scene__layer" data-depth=".5"><svg <%- VB %>><g class="scene__birds" fill="none" stroke="#0c3a40" stroke-width="2.200" stroke-linecap="round" opacity=".7">
+  <path d="M880 190q8-9 16 0q8-9 16 0"/><path d="M930 168q6-7 12 0q6-7 12 0"/><path d="M968 204q5-6 10 0q5-6 10 0"/><path d="M1010 176q5-6 10 0q5-6 10 0"/>
+</g></svg></div>
+
+<div class="scene__layer" data-depth=".42"><svg <%- VB %>>
+  <path fill="#8bb8ac" d="M0 376C120 356 220 368 340 360S560 372 700 362 900 350 1040 364 1260 372 1400 358 1540 362 1600 354V600H0z"/>
+  <path fill="#6ea69c" d="M0 388C200 378 380 387 560 380S900 391 1100 382 1400 389 1600 380V600H0z"/>
+</svg></div>
+
+<div class="scene__layer" data-depth=".3"><svg <%- VB %>>
+  <defs><linearGradient id="river" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfd9c6"/><stop offset=".25" stop-color="#8dbfb9"/><stop offset="1" stop-color="#3f8a92"/></linearGradient></defs>
+  <rect y="396" width="1600" height="204" fill="url(#river)"/>
+  <g stroke="#fff6dc" stroke-linecap="round" opacity=".75"><% for (let i = 0; i < 9; i++) { const w = 26 + i * 16; %><path stroke-width="<%= 2 + i * .45 %>" d="M<%= 1130 - w %> <%= 404 + i * 11 %>h<%= w * 2 %>"/><% } %></g>
+  <g stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".3"><% for (let i = 0; i < 22; i++) { %><path d="M<%= Math.round(rnd(i) * 1500) %> <%= 410 + Math.round(rnd(i + 40) * 90) %>h<%= 30 + Math.round(rnd(i + 80) * 90) %>"/><% } %></g>
+  <g class="scene__boat" transform="translate(760 446)"><g class="scene__bob">
+    <path fill="#0a2326" d="M-78 0q78 30 156 0l-10-5q-68 21-136 0z"/><path fill="#0a2326" d="M-26 0q4-24 30-24t30 24z" opacity=".9"/>
+    <path d="M54-2l14-52" stroke="#0a2326" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="-34" r="5.500" fill="#0a2326"/><path d="M45-28h10l3 26h-16z" fill="#0a2326"/>
+    <path d="M-70 9q70 12 140 0" stroke="#0a2326" stroke-width="2" fill="none" opacity=".25"/>
+  </g></g>
+</svg></div>
+
+<div class="scene__layer" data-depth=".14"><svg <%- VB %>>
+  <path fill="#2c7a4b" d="M0 486q120-34 300-26t330-4 250 22 300-6 420-22v176H0z"/>
+  <g fill="#1d5a3a"><use href="#tree" x="96" y="470" transform="scale(1)"/><use href="#tree" x="182" y="466"/><use href="#tree" x="1360" y="462"/><use href="#tree" x="1496" y="452"/><use href="#tree" x="610" y="462"/></g>
+  <g fill="#0c3a40"><use href="#hut" x="240" y="462"/><use href="#hut" x="352" y="458"/><use href="#hut" x="1210" y="462"/></g>
+  <g stroke="#0c3a40"><use href="#palm" x="210" y="468"/><use href="#palm" x="452" y="462" transform="translate(452 462) scale(.8) translate(-452 -462)"/><use href="#palm" x="1180" y="468" transform="translate(1180 468) scale(-1.100 1.100) translate(-1180 -468)"/><use href="#palm" x="1318" y="464" transform="translate(1318 464) scale(.9) translate(-1318 -464)"/><use href="#palm" x="1420" y="460" transform="translate(1420 460) scale(-.75 .75) translate(-1420 -460)"/><use href="#palm" x="60" y="476" transform="translate(60 476) scale(-.9 .9) translate(-60 -476)"/></g>
+  <path fill="#1d5a3a" d="M0 520q200-26 460-14t420 6 360-16 360 8v96H0z"/>
+</svg></div>
+
+<div class="scene__layer scene__layer--fore" data-depth="-.1"><svg <%- VB %>>
+  <path fill="#082a2f" d="M0 566q260-20 560-10t520-6 520 8v60H0z"/>
+  <g stroke="#082a2f" stroke-width="3.200" stroke-linecap="round" fill="none"><% for (let i = 0; i < 150; i++) { const x = i * 10.800 + rnd(i) * 9, h = 16 + rnd(i + 200) * 54, lean = (rnd(i + 400) - .5) * 26; %><path d="M<%= x.toFixed(1) %> 578q<%= (lean * .2).toFixed(1) %>-<%= (h * .6).toFixed(1) %> <%= lean.toFixed(1) %>-<%= h.toFixed(1) %>"/><% } %></g>
+</svg></div>
+</div>

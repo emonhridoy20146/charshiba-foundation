@@ -1,0 +1,37 @@
+</main>
+<footer class="foot">
+  <div class="wrap foot__grid">
+    <div class="foot__about">
+      <p class="foot__name"><%= L(S,'org_name') %></p>
+      <p><%= t('footer_line') %></p>
+      <% if (S.reg_no) { %><p class="foot__reg"><%= t('registration') %>: <%= S.reg_no %><% if (L(S,'reg_authority')) { %>, <%= L(S,'reg_authority') %><% } %></p><% } %>
+    </div>
+    <nav class="foot__nav" aria-label="Footer">
+      <a href="<%= url('/programs') %>"><%= t('nav_work') %></a>
+      <a href="<%= url('/stories') %>"><%= t('nav_stories') %></a>
+      <a href="<%= url('/transparency') %>"><%= t('nav_transparency') %></a>
+      <a href="<%= url('/gallery') %>"><%= t('nav_gallery') %></a>
+      <a href="<%= url('/about') %>"><%= t('nav_about') %></a>
+      <a href="<%= url('/donate') %>"><%= t('donate') %></a>
+    </nav>
+    <address class="foot__contact">
+      <span><%= L(S,'address') %></span>
+      <% if (S.phone) { %><a href="tel:<%= S.phone.replace(/[^+\d]/g,'') %>"><%= S.phone %></a><% } %>
+      <% if (S.email) { %><a href="mailto:<%= S.email %>"><%= S.email %></a><% } %>
+      <% if (S.facebook) { %><a href="<%= S.facebook %>" rel="noopener">Facebook</a><% } %>
+      <% if (S.youtube) { %><a href="<%= S.youtube %>" rel="noopener">YouTube</a><% } %>
+    </address>
+  </div>
+  <div class="wrap foot__base">
+    <span>© <%= new Date().getFullYear() %> <%= L(S,'org_name') %>. <%= t('rights') %></span>
+    <a href="<%= altUrl %>"><%= t('lang_switch') %></a>
+  </div>
+</footer>
+<dialog class="lightbox" data-lightbox><button type="button" class="lightbox__x" data-close><%= t('close') %></button><img alt=""><p></p></dialog>
+<script src="/vendor/gsap.min.js" defer></script>
+<script src="/vendor/ScrollTrigger.min.js" defer></script>
+<script src="/vendor/SplitText.min.js" defer></script>
+<script src="/vendor/lenis.min.js" defer></script>
+<script src="/js/site.js" defer></script>
+</body>
+</html>

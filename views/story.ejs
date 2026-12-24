@@ -1,0 +1,17 @@
+<%- include('partials/head', { title: L(s,'title'), description: L(s,'excerpt'), ogImage: img(s.image) }) %>
+<header class="phead phead--story"><div class="wrap">
+  <a class="crumb" href="<%= url('/stories') %>"><%= t('nav_stories') %></a>
+  <h1 class="phead__title" data-split><%= L(s,'title') %></h1>
+  <p class="phead__meta"><time datetime="<%= s.date %>"><%= date(s.date) %></time><% if (s.pslug) { %><a href="<%= url('/programs/' + s.pslug) %>"><%= L(s,'ptitle') %></a><% } %></p>
+</div></header>
+<figure class="wide" data-parallax><%- include('partials/photo', { src: s.image, alt: '', seed: s.id + 1 }) %></figure>
+<article class="wrap article article--story">
+  <div class="prose prose--story"><p class="prose__lead"><%= L(s,'excerpt') %></p><%- paras(L(s,'body')) %></div>
+</article>
+<% if (more.length) { %>
+<section class="wrap related"><h2 class="h2"><%= t('stories_all') %></h2><div class="cards">
+  <% more.forEach((m, i) => { %><a class="story" href="<%= url('/stories/' + m.slug) %>"><figure class="story__img"><%- include('partials/photo', { src: m.image, alt: '', seed: i + 5, size: 'sm' }) %></figure><div class="story__txt"><time><%= date(m.date) %></time><h3><%= L(m,'title') %></h3></div></a><% }) %>
+</div></section>
+<% } %>
+<%- include('partials/cta') %>
+<%- include('partials/foot') %>

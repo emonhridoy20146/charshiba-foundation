@@ -1,1 +1,48 @@
-# charshiba-foundation
+# Charshiba Manob Kollan Foundation — website and admin panel
+
+Public bilingual site (English at `/`, বাংলা at `/bn`) plus an admin panel at `/admin`
+for content, photographs, donations and expenses.
+
+## Run
+
+```bash
+npm install
+npm start
+```
+
+Open http://localhost:3000. On the first run the admin password is printed in the
+terminal and saved to `data/FIRST_LOGIN.txt`. Log in at `/admin` (username `admin`)
+and change it under Account.
+
+## On a server
+
+Set these environment variables:
+
+| Variable | Purpose |
+| --- | --- |
+| `NODE_ENV=production` | secure cookies, HTTPS upgrade |
+| `PORT` | port to listen on (default 3000) |
+| `SESSION_SECRET` | long random string |
+| `ADMIN_PASSWORD` | optional: first admin password instead of a generated one |
+| `DATA_DIR` | optional: where the database and uploads live (default `./data`) |
+
+Run it behind HTTPS (Nginx, Caddy, or the host's own proxy).
+
+## Backup
+
+Everything the foundation enters lives in the `data/` folder: `app.db` (all content
+and the ledger) and `uploads/` (photographs and receipts). Copy that folder regularly.
+
+## Before going live
+
+1. Admin > Overview > "Remove sample entries" (clears the sample ledger).
+2. Replace sample programmes, stories, impact numbers and timeline with real ones; upload photographs.
+3. Site settings: registration details, contact, bank / bKash details.
+4. Site settings > Launch: switch off the preview ribbon.
+
+## Where things are
+
+- `server.js` routes, `db.js` schema and first-run sample content
+- `resources.js` what the admin panel manages (add a field here and it appears in the forms)
+- `i18n.js` interface text in both languages
+- `views/` page templates, `public/css/site.css` design, `public/js/site.js` motion

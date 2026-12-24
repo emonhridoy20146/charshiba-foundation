@@ -1,0 +1,37 @@
+<%- include('_top', { title: R.label }) %>
+<% const qs = extra => { const p = new URLSearchParams({ ...query, ...extra }); [...p].forEach(([k, v]) => v === '' && p.delete(k)); return '?' + p; }; %>
+<header class="top"><h1><%= R.label %> <small><%= R.bn %></small></h1>
+  <p class="top__act">
+    <% if (['donations','expenses'].includes(resKey)) { %><a class="b" href="/admin/export/<%= resKey %>.csv">Download CSV</a><% } %>
+    <% if (!R.noCreate) { %><a class="b b--main" href="/admin/r/<%= resKey %>/new">Add <%= R.one.toLowerCase() %></a><% } %>
+  </p>
+</header>
+<% if (R.help) { %><p class="help"><%= R.help %></p><% } %>
+<form class="bar" method="get">
+  <input type="search" name="q" value="<%= q %>" placeholder="Search" aria-label="Search">
+  <% (R.filters || []).forEach(f => { const opts = f === 'year' ? years : R.fields.find(x => x.n === f).options; %>
+    <select name="<%= f %>" aria-label="<%= f %>"><option value="">All <%= f === 'category' ? 'categories' : f === 'status' ? 'statuses' : 'years' %></option><% opts.forEach(o => { %><option<%= filters[f] === o ? ' selected' : '' %>><%= o %></option><% }) %></select>
+  <% }) %>
+  <button class="b">Filter</button>
+  <span class="bar__sum"><%= total.n %> <%= total.n === 1 ? 'entry' : 'entries' %><% if (R.sum) { %>, total <b><%= bdt(total.s) %></b><% } %></span>
+</form>
+<div class="tw"><table class="t t--list">
+  <thead><tr><% R.list.forEach(c => { %><th class="<%= c[2] === 'money' ? 'r' : '' %>"><%= c[1] %></th><% }) %><th></th></tr></thead>
+  <tbody>
+  <% rows.forEach(row => { %><tr class="<%= row.is_demo ? 'demo' : '' %><%= R.table === 'messages' && !row.is_read ? ' unread' : '' %>">
+    <% R.list.forEach((c, i) => { const v = row[c[0]]; %><td class="<%= c[2] === 'money' ? 'r nw' : '' %>">
+      <% if (c[2] === 'image') { %><% if (v) { %><img class="thumb" src="/uploads/<%= v.replace(/\.webp$/, '-sm.webp') %>" alt=""><% } else { %><span class="thumb thumb--none">no photo</span><% } %>
+      <% } else if (c[2] === 'money') { %><%= bdt(v) %>
+      <% } else if (c[2] === 'bool') { %><%= v ? 'Yes' : 'No' %>
+      <% } else if (c[2] === 'status') { %><span class="tag tag--<%= v %>"><%= v %></span>
+      <% } else if (i === (R.list[0][2] === 'image' ? 1 : 0)) { %><a href="/admin/r/<%= resKey %>/<%= row.id %>"><%= v || '(empty)' %></a>
+      <% } else { %><%= v ?? '' %><% } %>
+      <% if (row.is_demo && i === 0) { %><span class="tag">sample</span><% } %>
+    </td><% }) %>
+    <td class="r"><a href="/admin/r/<%= resKey %>/<%= row.id %>"><%= R.noCreate ? 'Open' : 'Edit' %></a></td>
+  </tr><% }) %>
+  <% if (!rows.length) { %><tr><td colspan="<%= R.list.length + 1 %>" class="empty">Nothing here yet.<% if (!R.noCreate) { %> <a href="/admin/r/<%= resKey %>/new">Add the first <%= R.one.toLowerCase() %></a>.<% } %></td></tr><% } %>
+  </tbody>
+</table></div>
+<% if (total.n > per) { %><p class="pager"><% if (page > 1) { %><a class="b" href="<%= qs({ page: page - 1 }) %>">Newer</a><% } %><span>Page <%= page %> of <%= Math.ceil(total.n / per) %></span><% if (page * per < total.n) { %><a class="b" href="<%= qs({ page: page + 1 }) %>">Older</a><% } %></p><% } %>
+<%- include('_bottom') %>

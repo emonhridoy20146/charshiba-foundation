@@ -1,0 +1,31 @@
+<%- include('_top', { title: 'Overview' }) %>
+<header class="top"><h1>Overview</h1>
+  <p class="top__act"><a class="b b--main" href="/admin/r/donations/new">Add donation</a><a class="b" href="/admin/r/expenses/new">Add expense</a></p>
+</header>
+<% if (demoCount) { %>
+<div class="notice">
+  <p><b>The ledger still contains <%= demoCount %> sample entries.</b> They are there so you can see how the site looks with data. Remove them before you enter real accounts, then replace the sample stories and numbers and switch off the preview ribbon in Site settings.</p>
+  <form method="post" action="/admin/demo/clear" data-confirm="Remove all sample donations and expenses? Entries you added yourself are kept."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="b">Remove sample entries</button></form>
+</div>
+<% } %>
+<section class="kpis">
+  <div><span>Received, all time</span><b><%= bdt(all.received) %></b><small><%= all.donationCount %> verified donations</small></div>
+  <div><span>Spent, all time</span><b><%= bdt(all.spent) %></b><small><%= all.expenseCount %> expense entries</small></div>
+  <div class="<%= all.balance < 0 ? 'neg' : '' %>"><span>Balance in hand</span><b><%= bdt(all.balance) %></b><small>received minus spent</small></div>
+  <div><span><%= y %> so far</span><b><%= bdt(year.received) %></b><small>spent <%= bdt(year.spent) %></small></div>
+</section>
+<% if (badges.donations || badges.messages) { %>
+<p class="todo">
+  <% if (badges.donations) { %><a href="/admin/r/donations?status=pending"><b><%= badges.donations %></b> donation<%= badges.donations > 1 ? 's' : '' %> waiting to be verified</a><% } %>
+  <% if (badges.messages) { %><a href="/admin/r/messages"><b><%= badges.messages %></b> unread message<%= badges.messages > 1 ? 's' : '' %></a><% } %>
+</p>
+<% } %>
+<div class="two">
+  <section class="card"><h2>Latest donations <a href="/admin/r/donations">All</a></h2>
+    <table class="t"><tbody><% lastDon.forEach(d => { %><tr><td class="nw"><%= d.date %></td><td><a href="/admin/r/donations/<%= d.id %>"><%= d.donor_name || 'No name' %></a> <span class="tag tag--<%= d.status %>"><%= d.status %></span></td><td class="r"><%= bdt(d.amount_bdt) %></td></tr><% }) %>
+    <% if (!lastDon.length) { %><tr><td>No donations recorded yet.</td></tr><% } %></tbody></table></section>
+  <section class="card"><h2>Latest expenses <a href="/admin/r/expenses">All</a></h2>
+    <table class="t"><tbody><% lastExp.forEach(e => { %><tr><td class="nw"><%= e.date %></td><td><a href="/admin/r/expenses/<%= e.id %>"><%= e.description %></a><small><%= e.category %></small></td><td class="r"><%= bdt(e.amount_bdt) %></td></tr><% }) %>
+    <% if (!lastExp.length) { %><tr><td>No expenses recorded yet.</td></tr><% } %></tbody></table></section>
+</div>
+<%- include('_bottom') %>

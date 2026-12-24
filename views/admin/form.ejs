@@ -1,0 +1,16 @@
+<%- include('_top', { title: (isNew ? 'Add ' : 'Edit ') + R.one.toLowerCase() }) %>
+<header class="top"><h1><a href="/admin/r/<%= resKey %>"><%= R.label %></a> / <%= isNew ? 'New' : (row.title_en || row.donor_name || row.description || row.name_en || row.caption_en || row.label_en || row.subject || '#' + row.id) %></h1></header>
+<% if (R.table === 'donations' && row.status === 'pending') { %><p class="notice notice--slim">This gift was reported through the website. Check it against the bank or mobile banking statement, fill in the taka value, then set the status to "verified".</p><% } %>
+<% if (R.table === 'messages') { %><p class="help">Received <%= row.created_at %> UTC. Reply from your own email: <a href="mailto:<%= row.email %>?subject=Re: <%= encodeURIComponent(row.subject || 'Your message') %>"><%= row.email %></a></p><% } %>
+<form class="form card" method="post" enctype="multipart/form-data" action="/admin/r/<%= resKey %><%= isNew ? '' : '/' + row.id %>?_csrf=<%= encodeURIComponent(csrf) %>">
+  <% R.fields.forEach(f => { %><%- include('_field', { f, row, programs }) %><% }) %>
+  <p class="form__act">
+    <% if (R.table !== 'messages') { %><button class="b b--main">Save</button><% } %>
+    <% if (isNew && ['donations','expenses','gallery'].includes(resKey)) { %><button class="b" name="_again" value="1">Save and add another</button><% } %>
+    <a class="b b--quiet" href="/admin/r/<%= resKey %>">Cancel</a>
+  </p>
+</form>
+<% if (!isNew) { %>
+<form class="del" method="post" action="/admin/r/<%= resKey %>/<%= row.id %>/delete" data-confirm="Delete this <%= R.one.toLowerCase() %>? This cannot be undone."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="b b--danger">Delete this <%= R.one.toLowerCase() %></button></form>
+<% } %>
+<%- include('_bottom') %>

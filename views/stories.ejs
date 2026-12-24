@@ -1,0 +1,12 @@
+<%- include('partials/head', { title: t('nav_stories') }) %>
+<header class="phead"><div class="wrap"><h1 class="phead__title" data-split><%= t('stories_page_title') %></h1></div></header>
+<section class="wrap"><div class="stories__grid stories__grid--all">
+  <% stories.forEach((s, i) => { %>
+  <a class="story<%= i === 0 ? ' story--lead' : '' %>" href="<%= url('/stories/' + s.slug) %>">
+    <figure class="story__img" data-reveal><%- include('partials/photo', { src: s.image, alt: '', seed: i + 2, size: i === 0 ? '' : 'sm' }) %></figure>
+    <div class="story__txt"><time datetime="<%= s.date %>"><%= date(s.date) %></time><h3><%= L(s,'title') %></h3><p><%= L(s,'excerpt') %></p></div>
+  </a>
+  <% }) %>
+</div></section>
+<%- include('partials/cta') %>
+<%- include('partials/foot') %>

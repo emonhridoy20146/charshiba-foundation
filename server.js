@@ -1,0 +1,388 @@
+const express = require('express');
+const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
+const helmet = require('helmet');
+const { rateLimit } = require('express-rate-limit');
+const cookieSession = require('cookie-session');
+const multer = require('multer');
+const sharp = require('sharp');
+const bcrypt = require('bcryptjs');
+const { db, DATA_DIR, slugify } = require('./db');
+const i18n = require('./i18n');
+const resources = require('./resources');
+
+const app = express();
+const PROD = process.env.NODE_ENV === 'production';
+const UPLOADS = path.join(DATA_DIR, 'uploads');
+
+// Session secret: from the environment, or generated once and kept beside the database.
+const secretFile = path.join(DATA_DIR, 'session.secret');
+if (!process.env.SESSION_SECRET && !fs.existsSync(secretFile)) fs.writeFileSync(secretFile, crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
+const SECRET = process.env.SESSION_SECRET || fs.readFileSync(secretFile, 'utf8').trim();
+
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
+if (PROD) app.set('trust proxy', 1);
+app.disable('x-powered-by');
+
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", 'data:', 'blob:'], fontSrc: ["'self'"],
+      frameSrc: ['https://www.google.com', 'https://maps.google.com', 'https://www.youtube.com'],
+      objectSrc: ["'none'"], baseUri: ["'self'"], formAction: ["'self'"], frameAncestors: ["'none'"],
+      upgradeInsecureRequests: PROD ? [] : null
+    }
+  },
+  crossOriginEmbedderPolicy: false
+}));
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: PROD ? '7d' : 0 }));
+app.use('/uploads', express.static(UPLOADS, { maxAge: '30d', immutable: true }));
+app.use(express.urlencoded({ extended: false, limit: '200kb' }));
+app.use(cookieSession({ name: 'cmkf', secret: SECRET, httpOnly: true, sameSite: 'lax', secure: PROD, maxAge: 1000 * 60 * 60 * 12 }));
+
+// ---------- helpers ----------
+const getSettings = () => Object.fromEntries(db.prepare('SELECT key,value FROM settings').all().map(r => [r.key, r.value]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const isEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s || '');
+const clip = (s, n) => String(s ?? '').trim().slice(0, n);
+
+app.use((req, res, next) => {
+  // /bn/... serves the Bengali version of the same route
+  let lang = 'en';
+  const m = req.url.match(/^\/bn(\/|\?|$)/);
+  if (m) { lang = 'bn'; req.url = req.url.slice(3) || '/'; if (req.url[0] !== '/') req.url = '/' + req.url; }
+  if (!req.session.csrf) req.session.csrf = crypto.randomBytes(18).toString('base64url');
+  const S = getSettings();
+  const loc = lang === 'bn' ? 'bn-BD' : 'en-US';
+  const nf = new Intl.NumberFormat(loc, { maximumFractionDigits: 0 });
+  Object.assign(res.locals, {
+    lang, S, csrf: req.session.csrf, path: req.path, esc,
+    t: k => i18n[lang][k] ?? i18n.en[k] ?? k,
+    L: (row, f) => (row && (row[`${f}_${lang}`] || row[`${f}_en`])) || '',
+    url: p => (lang === 'bn' ? '/bn' + (p === '/' ? '' : p) : p),
+    altUrl: lang === 'bn' ? req.url : '/bn' + (req.url === '/' ? '' : req.url),
+    num: n => nf.format(n || 0),
+    money: n => '৳' + nf.format(Math.round(n || 0)),
+    usd: n => '$' + new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format((n || 0) / (parseFloat(S.usd_rate) || 120)),
+    date: d => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); },
+    cat: c => (lang === 'bn' && i18n.categories[c]) || c,
+    paras: s => String(s || '').split(/\n\s*\n/).filter(Boolean).map(p => `<p>${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join(''),
+    img: (f, size) => (f ? `/uploads/${size === 'sm' ? f.replace(/\.webp$/, '-sm.webp') : f}` : ''),
+    title: '', description: '', ogImage: ''
+  });
+  next();
+});
+
+const checkCsrf = (req, res, next) => {
+  const tok = (req.body && req.body._csrf) || req.query._csrf;
+  if (!tok || tok !== req.session.csrf) return res.status(403).send('Form expired. Go back, reload the page and try again.');
+  next();
+};
+const formLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 12, standardHeaders: true, legacyHeaders: false });
+const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
+
+// ---------- finance queries (used by public transparency page and admin reports) ----------
+function finance(from, to) {
+  const w = [], a = [];
+  if (from) { w.push('date >= ?'); a.push(from); }
+  if (to) { w.push('date <= ?'); a.push(to); }
+  const dw = ['status = \'verified\'', ...w].join(' AND ');
+  const ew = w.length ? w.join(' AND ') : '1=1';
+  const received = db.prepare(`SELECT COALESCE(SUM(amount_bdt),0) v, COUNT(*) n, COUNT(DISTINCT donor_country) c FROM donations WHERE ${dw}`).get(...a);
+  const spent = db.prepare(`SELECT COALESCE(SUM(amount_bdt),0) v, COUNT(*) n FROM expenses WHERE ${ew}`).get(...a);
+  const byCategory = db.prepare(`SELECT category k, SUM(amount_bdt) v FROM expenses WHERE ${ew} GROUP BY category ORDER BY v DESC`).all(...a);
+  const byProgram = db.prepare(`SELECT p.id, p.title_en, p.title_bn, SUM(e.amount_bdt) v FROM expenses e LEFT JOIN programs p ON p.id=e.program_id WHERE ${ew.replace(/date/g, 'e.date')} GROUP BY p.id ORDER BY v DESC`).all(...a);
+  const recByProgram = db.prepare(`SELECT p.id, p.title_en, p.title_bn, SUM(d.amount_bdt) v FROM donations d LEFT JOIN programs p ON p.id=d.program_id WHERE ${dw.replace(/date/g, 'd.date')} GROUP BY p.id ORDER BY v DESC`).all(...a);
+  const byMethod = db.prepare(`SELECT method k, SUM(amount_bdt) v, COUNT(*) n FROM donations WHERE ${dw} GROUP BY method ORDER BY v DESC`).all(...a);
+  const origin = db.prepare(`SELECT CASE WHEN donor_country='Bangladesh' OR donor_country='' THEN 'domestic' ELSE 'international' END k, SUM(amount_bdt) v FROM donations WHERE ${dw} GROUP BY k`).all(...a);
+  const years = {};
+  for (const r of db.prepare(`SELECT substr(date,1,4) y, SUM(amount_bdt) v FROM donations WHERE ${dw} GROUP BY y`).all(...a)) (years[r.y] ??= { y: r.y, in: 0, out: 0 }).in = r.v;
+  for (const r of db.prepare(`SELECT substr(date,1,4) y, SUM(amount_bdt) v FROM expenses WHERE ${ew} GROUP BY y`).all(...a)) (years[r.y] ??= { y: r.y, in: 0, out: 0 }).out = r.v;
+  const admin = byCategory.find(c => c.k === 'Administration')?.v || 0;
+  return {
+    received: received.v, donationCount: received.n, countries: received.c, spent: spent.v, expenseCount: spent.n,
+    balance: received.v - spent.v, byCategory, byProgram, recByProgram, byMethod,
+    origin: Object.fromEntries(origin.map(o => [o.k, o.v])), years: Object.values(years).sort((x, y) => y.y.localeCompare(x.y)),
+    programShare: spent.v ? Math.round(((spent.v - admin) / spent.v) * 100) : 0
+  };
+}
+
+// ---------- public site ----------
+const pub = express.Router();
+const programsAll = () => db.prepare('SELECT * FROM programs WHERE published=1 ORDER BY sort,id').all();
+
+pub.get('/', (req, res) => {
+  res.render('home', {
+    programs: programsAll(),
+    stats: db.prepare('SELECT * FROM stats ORDER BY sort,id').all(),
+    stories: db.prepare('SELECT * FROM stories WHERE published=1 ORDER BY date DESC LIMIT 3').all(),
+    fin: finance()
+  });
+});
+pub.get('/about', (req, res) => res.render('about', {
+  milestones: db.prepare('SELECT * FROM milestones ORDER BY sort,id').all(),
+  team: db.prepare('SELECT * FROM team WHERE published=1 ORDER BY sort,id').all()
+}));
+pub.get('/programs', (req, res) => res.render('programs', { programs: programsAll() }));
+pub.get('/programs/:slug', (req, res, next) => {
+  const p = db.prepare('SELECT * FROM programs WHERE slug=? AND published=1').get(req.params.slug);
+  if (!p) return next();
+  res.render('program', {
+    p, others: programsAll().filter(o => o.id !== p.id),
+    stories: db.prepare('SELECT * FROM stories WHERE published=1 AND program_id=? ORDER BY date DESC LIMIT 3').all(p.id),
+    photos: db.prepare('SELECT * FROM gallery WHERE published=1 AND program_id=? ORDER BY sort,id LIMIT 6').all(p.id),
+    spent: db.prepare('SELECT COALESCE(SUM(amount_bdt),0) v FROM expenses WHERE program_id=?').get(p.id).v
+  });
+});
+pub.get('/stories', (req, res) => res.render('stories', { stories: db.prepare('SELECT s.*, p.title_en ptitle_en, p.title_bn ptitle_bn FROM stories s LEFT JOIN programs p ON p.id=s.program_id WHERE s.published=1 ORDER BY date DESC').all() }));
+pub.get('/stories/:slug', (req, res, next) => {
+  const s = db.prepare('SELECT s.*, p.title_en ptitle_en, p.title_bn ptitle_bn, p.slug pslug FROM stories s LEFT JOIN programs p ON p.id=s.program_id WHERE s.slug=? AND s.published=1').get(req.params.slug);
+  if (!s) return next();
+  res.render('story', { s, more: db.prepare('SELECT * FROM stories WHERE published=1 AND id<>? ORDER BY date DESC LIMIT 2').all(s.id) });
+});
+pub.get('/gallery', (req, res) => res.render('gallery', {
+  photos: db.prepare('SELECT * FROM gallery WHERE published=1 ORDER BY sort,id').all(), programs: programsAll()
+}));
+pub.get('/transparency', (req, res) => res.render('transparency', {
+  fin: finance(),
+  recent: db.prepare('SELECT e.*, p.title_en ptitle_en, p.title_bn ptitle_bn FROM expenses e LEFT JOIN programs p ON p.id=e.program_id WHERE e.show_public=1 ORDER BY e.date DESC, e.id DESC LIMIT 25').all()
+}));
+pub.get('/donate', (req, res) => res.render('donate', { programs: programsAll(), sent: req.query.sent === '1', pick: parseInt(req.query.program) || 0 }));
+pub.post('/donate', formLimiter, checkCsrf, (req, res) => {
+  const b = req.body;
+  if (b.website) return res.redirect(res.locals.url('/donate') + '?sent=1'); // honeypot
+  const amount = Math.abs(parseFloat(String(b.amount).replace(',', '.'))) || 0;
+  if (!clip(b.name, 120) || !amount) return res.redirect(res.locals.url('/donate') + '#tell');
+  const currency = clip(b.currency, 3).toUpperCase() || 'BDT';
+  db.prepare(`INSERT INTO donations(date,donor_name,donor_country,donor_email,donor_phone,amount,currency,amount_bdt,method,program_id,reference,anonymous,status,note)
+    VALUES(date('now'),?,?,?,?,?,?,?,?,?,?,?,'pending',?)`).run(
+    clip(b.name, 120), clip(b.country, 60) || 'Bangladesh', isEmail(b.email) ? clip(b.email, 160) : '', clip(b.phone, 40), amount, currency,
+    currency === 'BDT' ? amount : 0, clip(b.method, 40) || 'Bank transfer',
+    db.prepare('SELECT id FROM programs WHERE id=?').get(parseInt(b.program_id) || 0)?.id ?? null,
+    clip(b.reference, 120), b.anonymous ? 1 : 0, clip(b.note, 1000));
+  res.redirect(res.locals.url('/donate') + '?sent=1#tell');
+});
+pub.get('/contact', (req, res) => res.render('contact', { sent: req.query.sent === '1', error: req.query.error === '1' }));
+pub.post('/contact', formLimiter, checkCsrf, (req, res) => {
+  const b = req.body;
+  if (b.website) return res.redirect(res.locals.url('/contact') + '?sent=1');
+  if (!clip(b.name, 120) || !isEmail(b.email) || !clip(b.message, 5000)) return res.redirect(res.locals.url('/contact') + '?error=1#form');
+  db.prepare('INSERT INTO messages(name,email,country,subject,body) VALUES(?,?,?,?,?)').run(clip(b.name, 120), clip(b.email, 160), clip(b.country, 60), clip(b.subject, 200), clip(b.message, 5000));
+  res.redirect(res.locals.url('/contact') + '?sent=1#form');
+});
+pub.get('/sitemap.xml', (req, res) => {
+  const base = `${req.protocol}://${req.get('host')}`;
+  const urls = ['/', '/about', '/programs', '/stories', '/transparency', '/gallery', '/donate', '/contact',
+    ...programsAll().map(p => `/programs/${p.slug}`),
+    ...db.prepare('SELECT slug FROM stories WHERE published=1').all().map(s => `/stories/${s.slug}`)];
+  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.flatMap(u => [u, '/bn' + (u === '/' ? '' : u)]).map(u => `<url><loc>${base}${u}</loc></url>`).join('')}</urlset>`);
+});
+pub.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nSitemap: ${req.protocol}://${req.get('host')}/sitemap.xml\n`));
+
+// ---------- admin ----------
+const admin = express.Router();
+const upload = multer({
+  storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: 4 },
+  fileFilter: (req, file, cb) => cb(null, /^image\/(jpeg|png|webp|heic|heif|avif)$/.test(file.mimetype))
+});
+async function saveImage(buffer) {
+  const name = `${Date.now().toString(36)}-${crypto.randomBytes(5).toString('hex')}`;
+  const base = sharp(buffer, { failOn: 'none' }).rotate();
+  await base.clone().resize({ width: 2200, height: 2200, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toFile(path.join(UPLOADS, `${name}.webp`));
+  await base.clone().resize({ width: 900, height: 900, fit: 'inside', withoutEnlargement: true }).webp({ quality: 78 }).toFile(path.join(UPLOADS, `${name}-sm.webp`));
+  return `${name}.webp`;
+}
+const flash = (req, msg) => { req.session.flash = msg; };
+
+admin.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  res.locals.resources = resources;
+  res.locals.user = req.session.user || null;
+  res.locals.flash = req.session.flash || ''; req.session.flash = null;
+  res.locals.bdt = n => '৳' + new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(n || 0);
+  if (req.session.user) {
+    res.locals.badges = {
+      donations: db.prepare("SELECT COUNT(*) n FROM donations WHERE status='pending'").get().n,
+      messages: db.prepare('SELECT COUNT(*) n FROM messages WHERE is_read=0').get().n
+    };
+  }
+  next();
+});
+admin.get('/login', (req, res) => (req.session.user ? res.redirect('/admin') : res.render('admin/login', { error: '' })));
+admin.post('/login', loginLimiter, checkCsrf, (req, res) => {
+  const u = db.prepare('SELECT * FROM users WHERE username=?').get(clip(req.body.username, 60));
+  if (!u || !bcrypt.compareSync(String(req.body.password || ''), u.password_hash)) return res.status(401).render('admin/login', { error: 'Wrong username or password.' });
+  req.session.user = { id: u.id, username: u.username };
+  req.session.csrf = crypto.randomBytes(18).toString('base64url');
+  res.redirect('/admin');
+});
+admin.use((req, res, next) => (req.session.user ? next() : res.redirect('/admin/login')));
+admin.post('/logout', checkCsrf, (req, res) => { req.session = null; res.redirect('/admin/login'); });
+
+admin.get('/', (req, res) => {
+  const y = new Date().getFullYear();
+  res.render('admin/dashboard', {
+    all: finance(), year: finance(`${y}-01-01`, `${y}-12-31`), y,
+    lastDon: db.prepare('SELECT * FROM donations ORDER BY date DESC, id DESC LIMIT 6').all(),
+    lastExp: db.prepare('SELECT * FROM expenses ORDER BY date DESC, id DESC LIMIT 6').all(),
+    demoCount: db.prepare('SELECT (SELECT COUNT(*) FROM donations WHERE is_demo=1)+(SELECT COUNT(*) FROM expenses WHERE is_demo=1) n').get().n
+  });
+});
+admin.post('/demo/clear', checkCsrf, (req, res) => {
+  db.prepare('DELETE FROM donations WHERE is_demo=1').run();
+  db.prepare('DELETE FROM expenses WHERE is_demo=1').run();
+  flash(req, 'Sample ledger entries removed. The ledger now holds only what you enter.');
+  res.redirect('/admin');
+});
+
+// Finance report + CSV
+const csvCell = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+admin.get('/finance', (req, res) => {
+  const from = /^\d{4}-\d{2}-\d{2}$/.test(req.query.from) ? req.query.from : '';
+  const to = /^\d{4}-\d{2}-\d{2}$/.test(req.query.to) ? req.query.to : '';
+  const w = [], a = [];
+  if (from) { w.push('date >= ?'); a.push(from); }
+  if (to) { w.push('date <= ?'); a.push(to); }
+  const where = w.length ? w.join(' AND ') : '1=1';
+  const months = {};
+  for (const r of db.prepare(`SELECT substr(date,1,7) m, SUM(amount_bdt) v FROM donations WHERE status='verified' AND ${where} GROUP BY m`).all(...a)) (months[r.m] ??= { m: r.m, in: 0, out: 0 }).in = r.v;
+  for (const r of db.prepare(`SELECT substr(date,1,7) m, SUM(amount_bdt) v FROM expenses WHERE ${where} GROUP BY m`).all(...a)) (months[r.m] ??= { m: r.m, in: 0, out: 0 }).out = r.v;
+  res.render('admin/finance', { fin: finance(from, to), from, to, months: Object.values(months).sort((x, y) => y.m.localeCompare(x.m)) });
+});
+admin.get('/export/:what.csv', (req, res, next) => {
+  const what = req.params.what;
+  if (!['donations', 'expenses'].includes(what)) return next();
+  const rows = db.prepare(`SELECT t.*, p.title_en program FROM ${what} t LEFT JOIN programs p ON p.id=t.program_id ORDER BY t.date, t.id`).all();
+  const cols = what === 'donations'
+    ? ['date', 'receipt_no', 'donor_name', 'donor_country', 'donor_email', 'donor_phone', 'amount', 'currency', 'amount_bdt', 'method', 'program', 'reference', 'status', 'anonymous', 'note']
+    : ['date', 'voucher_no', 'category', 'program', 'description', 'payee', 'amount_bdt', 'approved_by', 'show_public', 'note'];
+  res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${what}-${new Date().toISOString().slice(0, 10)}.csv"` });
+  res.send('\ufeff' + [cols.join(','), ...rows.map(r => cols.map(c => csvCell(r[c])).join(','))].join('\r\n'));
+});
+
+// Settings
+const SETTING_GROUPS = require('./resources').settingGroups;
+admin.get('/settings', (req, res) => res.render('admin/settings', { groups: SETTING_GROUPS }));
+admin.post('/settings', upload.any(), checkCsrf, async (req, res, next) => {
+  try {
+    const set = db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value');
+    for (const g of SETTING_GROUPS) for (const f of g.fields) {
+      if (f.t === 'image') {
+        const file = (req.files || []).find(x => x.fieldname === f.n);
+        if (file) set.run(f.n, await saveImage(file.buffer));
+        else if (req.body[`remove_${f.n}`]) set.run(f.n, '');
+      } else if (f.t === 'bool') set.run(f.n, req.body[f.n] ? '1' : '0');
+      else if (f.n in req.body) set.run(f.n, clip(req.body[f.n], 8000));
+    }
+    flash(req, 'Settings saved.');
+    res.redirect('/admin/settings');
+  } catch (e) { next(e); }
+});
+
+// Account
+admin.get('/account', (req, res) => res.render('admin/account', { error: '' }));
+admin.post('/account', checkCsrf, (req, res) => {
+  const u = db.prepare('SELECT * FROM users WHERE id=?').get(req.session.user.id);
+  const { current = '', next: nw = '', confirm = '' } = req.body;
+  let error = '';
+  if (!bcrypt.compareSync(String(current), u.password_hash)) error = 'Current password is not correct.';
+  else if (String(nw).length < 10) error = 'New password needs at least 10 characters.';
+  else if (nw !== confirm) error = 'The two new passwords do not match.';
+  if (error) return res.status(400).render('admin/account', { error });
+  db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(bcrypt.hashSync(String(nw), 11), u.id);
+  fs.rmSync(path.join(DATA_DIR, 'FIRST_LOGIN.txt'), { force: true });
+  flash(req, 'Password changed.');
+  res.redirect('/admin');
+});
+
+// Generic content and ledger management, driven by resources.js
+const R = (req, res, next) => { const r = resources[req.params.res]; if (!r) return next('route'); req.R = r; res.locals.R = r; res.locals.resKey = req.params.res; next(); };
+const fkOptions = () => db.prepare('SELECT id, title_en FROM programs ORDER BY sort,id').all();
+
+admin.get('/r/:res', R, (req, res) => {
+  const r = req.R, w = [], a = [];
+  const q = clip(req.query.q, 80);
+  if (q && r.search) { w.push('(' + r.search.map(c => `t.${c} LIKE ?`).join(' OR ') + ')'); r.search.forEach(() => a.push(`%${q}%`)); }
+  const filters = {};
+  for (const f of r.filters || []) {
+    const v = clip(req.query[f], 40); filters[f] = v;
+    if (!v) continue;
+    if (f === 'year') { w.push("substr(t.date,1,4) = ?"); a.push(v); } else { w.push(`t.${f} = ?`); a.push(v); }
+  }
+  const where = w.length ? 'WHERE ' + w.join(' AND ') : '';
+  const hasProg = r.fields.some(f => f.n === 'program_id');
+  const page = Math.max(1, parseInt(req.query.page) || 1), per = 50;
+  const total = db.prepare(`SELECT COUNT(*) n ${r.sum ? `, COALESCE(SUM(t.${r.sum}),0) s` : ''} FROM ${r.table} t ${where}`).get(...a);
+  const rows = db.prepare(`SELECT t.* ${hasProg ? ', p.title_en program' : ''} FROM ${r.table} t ${hasProg ? 'LEFT JOIN programs p ON p.id=t.program_id' : ''} ${where} ORDER BY ${r.order} LIMIT ${per} OFFSET ${(page - 1) * per}`).all(...a);
+  const years = r.filters?.includes('year') ? db.prepare(`SELECT DISTINCT substr(date,1,4) y FROM ${r.table} ORDER BY y DESC`).all().map(x => x.y) : [];
+  res.render('admin/list', { rows, total, page, per, q, filters, years, query: req.query });
+});
+admin.get('/r/:res/new', R, (req, res) => {
+  if (req.R.noCreate) return res.redirect(`/admin/r/${req.params.res}`);
+  const row = {}; for (const f of req.R.fields) row[f.n] = f.def === 'today' ? new Date().toISOString().slice(0, 10) : (f.def ?? '');
+  res.render('admin/form', { row, isNew: true, programs: fkOptions() });
+});
+admin.get('/r/:res/:id', R, (req, res, next) => {
+  const row = db.prepare(`SELECT * FROM ${req.R.table} WHERE id=?`).get(req.params.id);
+  if (!row) return next();
+  if (req.R.table === 'messages' && !row.is_read) db.prepare('UPDATE messages SET is_read=1 WHERE id=?').run(row.id);
+  res.render('admin/form', { row, isNew: false, programs: fkOptions() });
+});
+admin.post('/r/:res/:id/delete', R, checkCsrf, (req, res) => {
+  db.prepare(`DELETE FROM ${req.R.table} WHERE id=?`).run(req.params.id);
+  flash(req, `${req.R.one} deleted.`);
+  res.redirect(`/admin/r/${req.params.res}`);
+});
+admin.post(['/r/:res', '/r/:res/:id'], R, upload.any(), checkCsrf, async (req, res, next) => {
+  try {
+    const r = req.R, id = req.params.id ? parseInt(req.params.id) : null, b = req.body, vals = {};
+    if (!id && r.noCreate) return res.redirect(`/admin/r/${req.params.res}`);
+    for (const f of r.fields) {
+      const raw = b[f.n];
+      switch (f.t) {
+        case 'image': {
+          const file = (req.files || []).find(x => x.fieldname === f.n);
+          if (file) vals[f.n] = await saveImage(file.buffer);
+          else if (b[`remove_${f.n}`]) vals[f.n] = '';
+          break;
+        }
+        case 'bool': vals[f.n] = raw ? 1 : 0; break;
+        case 'number': case 'money': vals[f.n] = raw === '' || raw == null ? (f.t === 'money' ? 0 : null) : Number(raw) || 0; break;
+        case 'fk': vals[f.n] = parseInt(raw) || null; break;
+        case 'date': vals[f.n] = /^\d{4}-\d{2}-\d{2}$/.test(raw || '') ? raw : new Date().toISOString().slice(0, 10); break;
+        case 'slug': break;
+        case 'select': vals[f.n] = f.options.includes(raw) ? raw : f.options[0]; break;
+        default: vals[f.n] = clip(raw, f.t === 'longtext' ? 20000 : 2000);
+      }
+      if (f.req && f.t !== 'image' && (vals[f.n] === '' || vals[f.n] == null)) { flash(req, `"${f.l}" is required.`); return res.redirect(req.get('referer') || `/admin/r/${req.params.res}`); }
+    }
+    // Donations: when the gift is in taka, the taka value is the amount itself.
+    if (r.table === 'donations' && vals.currency === 'BDT') vals.amount_bdt = vals.amount;
+    if (r.fields.some(f => f.t === 'slug')) {
+      const wanted = slugify(clip(b.slug, 80) || vals.title_en);
+      const clash = db.prepare(`SELECT id FROM ${r.table} WHERE slug=? AND id<>?`).get(wanted, id || 0);
+      vals.slug = clash ? `${wanted}-${crypto.randomBytes(2).toString('hex')}` : wanted;
+    }
+    const keys = Object.keys(vals);
+    let rowId = id;
+    if (id) db.prepare(`UPDATE ${r.table} SET ${keys.map(k => `${k}=@${k}`).join(',')} WHERE id=@id`).run({ ...vals, id });
+    else rowId = db.prepare(`INSERT INTO ${r.table}(${keys.join(',')}) VALUES(${keys.map(k => '@' + k).join(',')})`).run(vals).lastInsertRowid;
+    flash(req, `${r.one} saved.`);
+    res.redirect(b._again ? `/admin/r/${req.params.res}/new` : `/admin/r/${req.params.res}`);
+  } catch (e) { next(e); }
+});
+
+app.use('/admin', admin);
+app.use(pub);
+app.use((req, res) => res.status(404).render(req.path.startsWith('/admin') ? 'admin/404' : '404'));
+app.use((err, req, res, next) => {
+  console.error(err);
+  if (err instanceof multer.MulterError) return res.status(400).send('Upload failed: ' + (err.code === 'LIMIT_FILE_SIZE' ? 'the image is larger than 15 MB.' : err.message));
+  res.status(500).send('Something went wrong on the server. The error has been logged.');
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`Charshiba Manob Kollan Foundation site running on http://localhost:${PORT}`));

@@ -1,0 +1,35 @@
+<%- include('_top', { title: 'Reports' }) %>
+<header class="top"><h1>Reports <small>হিসাব-নিকাশ</small></h1>
+  <p class="top__act"><a class="b" href="/admin/export/donations.csv">Donations CSV</a><a class="b" href="/admin/export/expenses.csv">Expenses CSV</a><button class="b" type="button" data-print>Print</button></p>
+</header>
+<form class="bar" method="get">
+  <label>From <input type="date" name="from" value="<%= from %>"></label>
+  <label>To <input type="date" name="to" value="<%= to %>"></label>
+  <button class="b">Show</button><% if (from || to) { %><a class="b b--quiet" href="/admin/finance">All time</a><% } %>
+  <span class="bar__sum"><%= from || to ? `${from || 'start'} to ${to || 'today'}` : 'All time' %></span>
+</form>
+<section class="kpis">
+  <div><span>Received (verified)</span><b><%= bdt(fin.received) %></b><small><%= fin.donationCount %> donations</small></div>
+  <div><span>Spent</span><b><%= bdt(fin.spent) %></b><small><%= fin.expenseCount %> entries</small></div>
+  <div class="<%= fin.balance < 0 ? 'neg' : '' %>"><span>Difference</span><b><%= bdt(fin.balance) %></b><small>received minus spent</small></div>
+  <div><span>Went to programmes</span><b><%= fin.programShare %>%</b><small>everything except Administration</small></div>
+</section>
+<% const tbl = (title, rows, label, total) => { %>
+<section class="card"><h2><%= title %></h2><table class="t"><tbody>
+  <% rows.forEach(r => { %><tr><td><%= label(r) %></td><td class="barcell"><i style="width:<%= total ? (r.v / total * 100).toFixed(1) : 0 %>%"></i></td><td class="r nw"><%= bdt(r.v) %></td><td class="r nw pct"><%= total ? Math.round(r.v / total * 100) : 0 %>%</td></tr><% }) %>
+  <% if (!rows.length) { %><tr><td>No entries in this period.</td></tr><% } %>
+</tbody></table></section>
+<% }; %>
+<div class="two">
+  <% tbl('Spending by category', fin.byCategory, r => r.k, fin.spent) %>
+  <% tbl('Spending by programme', fin.byProgram, r => r.title_en || 'Not tied to a programme', fin.spent) %>
+  <% tbl('Donations by purpose', fin.recByProgram, r => r.title_en || 'General fund', fin.received) %>
+  <% tbl('Donations by method', fin.byMethod, r => `${r.k} (${r.n})`, fin.received) %>
+</div>
+<section class="card"><h2>Month by month</h2>
+  <table class="t"><thead><tr><th>Month</th><th class="r">Received</th><th class="r">Spent</th><th class="r">Difference</th></tr></thead><tbody>
+  <% months.forEach(m => { %><tr><td><%= m.m %></td><td class="r"><%= bdt(m.in) %></td><td class="r"><%= bdt(m.out) %></td><td class="r <%= m.in - m.out < 0 ? 'negt' : '' %>"><%= bdt(m.in - m.out) %></td></tr><% }) %>
+  <% if (!months.length) { %><tr><td colspan="4">No entries in this period.</td></tr><% } %>
+  </tbody></table>
+</section>
+<%- include('_bottom') %>

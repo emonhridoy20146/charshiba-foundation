@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="<%= lang %>">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<% const org = L(S,'org_name'); const pageTitle = locals.title ? `${title} | ${org}` : `${org} | ${t('footer_line')}`; const desc = locals.description || L(S,'hero_sub'); %>
+<title><%= pageTitle %></title>
+<meta name="description" content="<%= desc.slice(0,200) %>">
+<meta property="og:title" content="<%= pageTitle %>">
+<meta property="og:description" content="<%= desc.slice(0,200) %>">
+<meta property="og:type" content="website">
+<% if (locals.ogImage) { %><meta property="og:image" content="<%= ogImage %>"><% } %>
+<meta name="theme-color" content="#0c3a40">
+<link rel="alternate" hreflang="<%= lang === 'bn' ? 'en' : 'bn' %>" href="<%= altUrl %>">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/anek-latin-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/site.css">
+<script src="/js/pre.js"></script>
+</head>
+<body class="p-<%= locals.page || 'inner' %>">
+<a class="skip" href="#main"><%= t('skip') %></a>
+<% if (S.demo_mode === '1') { %><p class="ribbon"><%= t('demo_ribbon') %></p><% } %>
+<% const nameParts = org.split(' '); const nav = [['/programs','nav_work'],['/stories','nav_stories'],['/transparency','nav_transparency'],['/gallery','nav_gallery'],['/about','nav_about'],['/contact','nav_contact']]; %>
+<header class="head" data-head>
+  <div class="head__in">
+    <a class="brand" href="<%= url('/') %>" aria-label="<%= org %>">
+      <svg class="brand__mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="22" r="11" fill="var(--turmeric)"/><path d="M0 26h48v22H0z" fill="var(--head-bg, transparent)" class="brand__cut"/><path d="M7 31q17 11 34 0l-2.5-1.6q-14.500 8-29 0z" fill="currentColor"/><path d="M9 42h30" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".45"/></svg>
+      <span class="brand__txt"><b><%= nameParts[0] %></b><small><%= nameParts.slice(1).join(' ') %></small></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Main">
+      <% nav.forEach(([h,k]) => { %><a href="<%= url(h) %>"<%- path.startsWith(h) ? ' aria-current="page"' : '' %>><%= t(k) %></a><% }) %>
+      <a class="nav__lang" href="<%= altUrl %>" lang="<%= lang === 'bn' ? 'en' : 'bn' %>"><%= t('lang_switch') %></a>
+    </nav>
+    <a class="btn btn--give head__give" href="<%= url('/donate') %>"><%= t('donate') %></a>
+    <button class="burger" type="button" aria-controls="nav" aria-expanded="false" data-burger><span class="sr"><%= t('menu') %></span><i></i><i></i></button>
+  </div>
+</header>
+<main id="main">

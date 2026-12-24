@@ -1,0 +1,11 @@
+<%- include('_top', { title: 'Site settings' }) %>
+<header class="top"><h1>Site settings <small>সেটিংস</small></h1></header>
+<form method="post" enctype="multipart/form-data" action="/admin/settings?_csrf=<%= encodeURIComponent(csrf) %>">
+  <% groups.forEach(g => { %>
+  <fieldset class="form card"><legend><%= g.title %></legend>
+    <% g.fields.forEach(f => { %><%- include('_field', { f, row: S, programs: [] }) %><% }) %>
+  </fieldset>
+  <% }) %>
+  <p class="form__act form__act--stick"><button class="b b--main">Save settings</button></p>
+</form>
+<%- include('_bottom') %>
