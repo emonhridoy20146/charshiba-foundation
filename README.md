@@ -28,6 +28,20 @@ Set these environment variables:
 
 Run it behind HTTPS. `DEPLOY.md` has the full step-by-step (Docker with automatic HTTPS, or systemd), plus backup and restore.
 
+## Sample (test) data
+
+A fresh install fills itself with sample data on first start: 6 programmes, 3 stories,
+8 photo captions, 4 impact numbers, a timeline, 10 donations and 12 expenses. It lives in
+`db.js`, so it is part of this repository.
+
+To get it back later (for testing or a demo), stop the site and run:
+
+```bash
+npm run sample-data -- --yes
+```
+
+The database in use is set aside as `data/app.db.before-reset-...`, not deleted.
+
 ## Backup
 
 Everything the foundation enters lives in the `data/` folder: `app.db` (all content
