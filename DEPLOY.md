@@ -6,7 +6,8 @@ Ei guide-e dui rokom poth ache. Prothom-ta (Docker) shohoj ebong eta-i suparish.
 
 1. **Ekta VPS server** (Ubuntu 22.04 ba 24.04, 1 GB RAM jothesto). Sadharon PHP shared hosting-e ei site cholbe na, karon eta Node.js app.
 2. **Ekta domain** (jemon `charshiba.org`).
-3. Domain-er DNS-e ekta **A record** jeta server-er IP address-e point kore. `www` chaile setar jonno-o ekta.
+3. Ekta **Neon account** (https://neon.tech, free plan diye shuru kora jay). Project banan, **Connect** button theke connection string copy korun. Region Singapore nile Bangladesh theke kache hoy.
+4. Domain-er DNS-e ekta **A record** jeta server-er IP address-e point kore. `www` chaile setar jonno-o ekta.
 
 ## Poth 1: Docker diye (suparish)
 
@@ -24,7 +25,7 @@ git clone https://github.com/emonhridoy20146/charshiba-foundation.git
 cd charshiba-foundation && cp .env.example .env
 ```
 
-`.env` file khule `DOMAIN=` er pashe nijer domain likhun (https:// chara). Tarpor:
+`.env` file khule `DOMAIN=` er pashe nijer domain likhun (https:// chara), ar `DATABASE_URL=` er pashe Neon-er connection string bosan. Tarpor:
 
 ```bash
 sudo docker compose up -d --build
@@ -46,7 +47,17 @@ sudo cat data/FIRST_LOGIN.txt
 git pull && sudo docker compose up -d --build
 ```
 
-`data/` folder-e haat pore na, tai entry ar chobi thik thake.
+Entry thake Neon-e ar chobi `data/` folder-e, tai duita-i thik thake.
+
+### Purono SQLite version theke Neon-e ana
+
+Age jodi site SQLite (`data/app.db`) diye cholto, notun version chalu korar por ekbar:
+
+```bash
+sudo docker compose exec app npm run import -- data/app.db --yes
+```
+
+Purono `app.db` file-ta thekei jay, muche na.
 
 ## Poth 2: Docker chara
 
@@ -61,6 +72,8 @@ sudo git clone https://github.com/emonhridoy20146/charshiba-foundation.git /var/
 ```bash
 cd /var/www/charshiba-foundation && sudo npm ci --omit=dev && sudo chown -R www-data:www-data .
 ```
+
+Ei folder-e `.env` file banan (`.env.example` dekhe), `DATABASE_URL` soho. Tarpor:
 
 ```bash
 sudo cp deploy/charshiba.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now charshiba
@@ -89,7 +102,7 @@ Er por admin panel-e:
 
 ## Backup (khub joruri)
 
-Sob donation/khoroch entry, lekha ar chobi `data/` folder-e thake. Eta GitHub-e jay na. Server noshto hole backup chara kichu fere pawa jabe na.
+Donation/khoroch entry ar lekha thake Neon-e, chobi ar PDF thake server-er `data/uploads/` folder-e. Kono-tai GitHub-e jay na. Backup file-e duita-i thake.
 
 Ekta backup file banate:
 
@@ -110,7 +123,7 @@ Backup file gulo majhe majhe server-er baire (nijer computer ba Google Drive) co
 ### Backup theke ferot ana
 
 ```bash
-sudo docker compose down && tar -xzf data/backups/charshiba-TARIKH.tar.gz -C data && sudo docker compose up -d
+sudo docker compose exec app npm run import -- data/backups/charshiba-TARIKH.tar.gz --yes
 ```
 
 ## Live korar age checklist
@@ -127,6 +140,7 @@ sudo docker compose down && tar -xzf data/backups/charshiba-TARIKH.tar.gz -C dat
 | Lokkhon | Ki dekhben |
 | --- | --- |
 | Site khulche na | `sudo docker compose ps` ar `sudo docker compose logs app` |
+| "database is not reachable" | `.env`-er `DATABASE_URL` thik ache ki na; Neon dashboard-e project chalu ki na |
 | HTTPS hocche na | DNS A record server-er IP-te point korche ki na; port 80 ar 443 khola ki na |
 | Chobi upload hocche na | File 15 MB-er kom ki na; `data/` folder-e lekhar onumoti ache ki na |
 | Password bhule gechen | Email chalu thakle login page-e "Forgot password?"; na thakle onno admin user diye dhuke notun user banan |

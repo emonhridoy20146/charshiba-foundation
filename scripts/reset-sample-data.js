@@ -1,21 +1,17 @@
 // Brings back the built-in sample data (programmes, stories, numbers, 10 donations, 12 expenses).
-// The current database is NOT deleted: it is set aside as app.db.before-reset-<time>, so it can be put back.
-// Stop the site first, then:  npm run sample-data -- --yes     and start the site again.
-const path = require('path');
-const fs = require('fs');
-
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
-const file = path.join(DATA_DIR, 'app.db');
+// What is in the database now is written to data/backups first, so it can be put back with `npm run import`.
+// Run:  npm run sample-data -- --yes
+const { db, SCHEMA, seed, wipe } = require('../db');
+const backup = require('./backup');
 
 if (!process.argv.includes('--yes')) {
-  console.log('This sets the current database aside and starts again from the sample data.\nUploaded photos are kept. Run again with  -- --yes  to go ahead.');
+  console.log('This empties the database and starts again from the sample data. A backup is made first.\nUploaded photos are kept. Run again with  -- --yes  to go ahead.');
   process.exit(1);
 }
-if (fs.existsSync(file)) {
-  const kept = `${file}.before-reset-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}`;
-  fs.renameSync(file, kept);
-  for (const ext of ['-wal', '-shm']) fs.rmSync(file + ext, { force: true });
-  console.log(`Current database set aside as ${path.basename(kept)}`);
-}
-require('../db'); // creating the database again fills it with the sample data
-console.log('Sample data restored. The admin login was created again: see data/FIRST_LOGIN.txt');
+(async () => {
+  await db.exec(SCHEMA);
+  await backup();
+  await db.tx(async tx => { await wipe(tx); await seed(tx); });
+  await db.close();
+  console.log('Sample data restored. The admin login was created again: ADMIN_PASSWORD if you set it, otherwise see data/FIRST_LOGIN.txt');
+})().catch(e => { console.error('Could not restore the sample data:', e.message); process.exit(1); });

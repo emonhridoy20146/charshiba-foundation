@@ -97,7 +97,7 @@ const resources = {
     list: [['value', 'Number'], ['suffix', 'Suffix'], ['label_en', 'Label'], ['sort', 'Order']],
     help: 'The large numbers on the home page. Use only figures you can back up from your own records.',
     fields: [
-      { n: 'value', l: 'Number', t: 'number', req: true, half: true },
+      { n: 'value', l: 'Number', t: 'number', req: true, decimal: true, half: true },
       { n: 'suffix', l: 'Suffix (for example +)', t: 'text', half: true },
       ...bi('label', 'Label', 'text', { req: true }),
       { n: 'sort', l: 'Display order', t: 'number', def: 0 }
