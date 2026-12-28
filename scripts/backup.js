@@ -18,7 +18,7 @@ async function backup() {
     for (const t of TABLES) all[t] = await tx.prepare(`SELECT * FROM ${t}`).all();
     return all;
   });
-  const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
+  const stamp = new Date().toISOString().replace(/[:T.]/g, '-').slice(0, 23); // to the millisecond, so no backup overwrites another
   const file = path.join(OUT, `charshiba-${stamp}.tar.gz`);
   const tmp = fs.mkdtempSync(path.join(OUT, 'tmp-'));
   try {
