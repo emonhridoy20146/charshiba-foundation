@@ -33,10 +33,21 @@ Set these environment variables:
 | `NODE_ENV=production` | secure cookies, HTTPS upgrade |
 | `PORT` | port to listen on (default 3000) |
 | `SESSION_SECRET` | long random string |
-| `ADMIN_PASSWORD` | optional: first admin password instead of a generated one |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_EMAIL` | optional: the first admin login (default `admin` with a generated password) |
 | `DATA_DIR` | optional: where uploads and backups live (default `./data`) |
 
 Run it behind HTTPS. `DEPLOY.md` has the full step-by-step (Docker with automatic HTTPS, or systemd), plus backup and restore.
+
+## Admin logins
+
+The first start creates one. To add another, or if nobody can log in any more:
+
+```bash
+npm run seed-admin -- rahim
+```
+
+If that username already exists nothing changes; add `--reset` to give it a new password.
+The password is `ADMIN_PASSWORD` when that is set, otherwise a generated one is printed.
 
 ## Sample (test) data
 

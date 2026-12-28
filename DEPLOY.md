@@ -140,8 +140,8 @@ sudo docker compose exec app npm run import -- data/backups/charshiba-TARIKH.tar
 | Lokkhon | Ki dekhben |
 | --- | --- |
 | Site khulche na | `sudo docker compose ps` ar `sudo docker compose logs app` |
-| "database is not reachable" | `.env`-er `DATABASE_URL` thik ache ki na; Neon dashboard-e project chalu ki na |
+| Log-e "Could not start" | `.env`-er `DATABASE_URL` thik ache ki na; Neon dashboard-e project chalu ki na |
 | HTTPS hocche na | DNS A record server-er IP-te point korche ki na; port 80 ar 443 khola ki na |
 | Chobi upload hocche na | File 15 MB-er kom ki na; `data/` folder-e lekhar onumoti ache ki na |
-| Password bhule gechen | Email chalu thakle login page-e "Forgot password?"; na thakle onno admin user diye dhuke notun user banan |
+| Password bhule gechen | Email chalu thakle login page-e "Forgot password?"; na thakle `sudo docker compose exec app npm run seed-admin -- admin --reset` |
 | Email jacche na | `sudo docker compose logs app` e "Mail not sent" line-e karon lekha thake |

@@ -5,6 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "seed-admin": "node scripts/seed-admin.js",
     "backup": "node scripts/backup.js",
     "import": "node scripts/import.js",
     "sample-data": "node scripts/reset-sample-data.js"

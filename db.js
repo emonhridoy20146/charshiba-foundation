@@ -174,17 +174,30 @@ const DEFAULT_SETTINGS = {
 
 const slugify = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || crypto.randomBytes(4).toString('hex');
 
+// Adds an admin login, or gives an existing one a new password. Name, password and email come from
+// ADMIN_USERNAME, ADMIN_PASSWORD and ADMIN_EMAIL; without a password one is generated.
+async function createAdmin(db, name) {
+  const username = (name || process.env.ADMIN_USERNAME || 'admin').trim().toLowerCase();
+  const email = (process.env.ADMIN_EMAIL || '').trim();
+  const generated = !process.env.ADMIN_PASSWORD;
+  const password = process.env.ADMIN_PASSWORD || crypto.randomBytes(9).toString('base64url');
+  if (!/^[a-z0-9._-]{3,40}$/.test(username)) throw new Error('Admin username: 3 to 40 letters, digits, dot, dash or underscore.');
+  if (password.length < 10) throw new Error('ADMIN_PASSWORD needs at least 10 characters.');
+  await db.prepare('INSERT INTO users(username,password_hash,email) VALUES(?,?,?) ON CONFLICT(username) DO UPDATE SET password_hash=excluded.password_hash')
+    .run(username, bcrypt.hashSync(password, 11), email);
+  return { username, password, generated };
+}
+
 async function seed(db) {
   const insSetting = db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO NOTHING');
   for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) await insSetting.run(k, v);
 
   if (await db.prepare('SELECT 1 FROM users').get()) return;
 
-  const pw = process.env.ADMIN_PASSWORD || crypto.randomBytes(9).toString('base64url');
-  await db.prepare('INSERT INTO users(username,password_hash) VALUES(?,?)').run('admin', bcrypt.hashSync(pw, 11));
-  if (!process.env.ADMIN_PASSWORD) {
-    fs.writeFileSync(path.join(DATA_DIR, 'FIRST_LOGIN.txt'), `Admin panel: /admin\nUsername: admin\nPassword: ${pw}\n\nChange this password after the first login (Admin > Account), then delete this file.\n`);
-    console.log(`\n  First run: admin login created.\n  Username: admin\n  Password: ${pw}\n  (also saved in data/FIRST_LOGIN.txt)\n`);
+  const { username, password, generated } = await createAdmin(db);
+  if (generated) {
+    fs.writeFileSync(path.join(DATA_DIR, 'FIRST_LOGIN.txt'), `Admin panel: /admin\nUsername: ${username}\nPassword: ${password}\n\nChange this password after the first login (Admin > Account), then delete this file.\n`);
+    console.log(`\n  First run: admin login created.\n  Username: ${username}\n  Password: ${password}\n  (also saved in data/FIRST_LOGIN.txt)\n`);
   }
 
   // Sample content. The program ids 1 to 6 used below rely on the tables being new and empty.
@@ -298,4 +311,4 @@ const init = () => db.tx(async tx => { await tx.lock('init'); await tx.exec(SCHE
 // Empties every table and restarts the ids at 1. Only for the import and sample-data scripts.
 const wipe = tx => tx.exec(`TRUNCATE ${TABLES.join(', ')} RESTART IDENTITY`);
 
-module.exports = { db, init, seed, wipe, SCHEMA, TABLES, DATA_DIR, slugify };
+module.exports = { db, init, seed, createAdmin, wipe, SCHEMA, TABLES, DATA_DIR, slugify };

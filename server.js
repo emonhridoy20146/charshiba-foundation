@@ -564,4 +564,4 @@ init().then(() => {
   const server = app.listen(PORT, () => console.log(`Charshiba Manob Kollan Foundation site running on http://localhost:${PORT}`));
   // Finish open requests and close the database connections cleanly when the host stops or restarts the app.
   for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { server.close(async () => { await db.close(); process.exit(0); }); setTimeout(() => process.exit(0), 8000).unref(); });
-}).catch(e => { console.error('Could not start: the database is not reachable.', e.message || e); process.exit(1); });
+}).catch(e => { console.error('Could not start:', e.message || e); process.exit(1); });
