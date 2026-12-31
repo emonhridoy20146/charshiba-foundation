@@ -12,6 +12,7 @@
       <a href="<%= url('/transparency') %>"><%= t('nav_transparency') %></a>
       <a href="<%= url('/gallery') %>"><%= t('nav_gallery') %></a>
       <a href="<%= url('/about') %>"><%= t('nav_about') %></a>
+      <a href="<%= url('/contact') %>"><%= t('nav_contact') %></a>
       <a href="<%= url('/donate') %>"><%= t('donate') %></a>
     </nav>
     <address class="foot__contact">
@@ -27,6 +28,14 @@
     <a href="<%= altUrl %>"><%= t('lang_switch') %></a>
   </div>
 </footer>
+<% if (!/^\/(donate|contact)/.test(path)) { %>
+<div class="dock" data-dock>
+  <a class="btn btn--give" href="<%= url('/donate') %>"><%= t('donate') %></a>
+  <% if (S.whatsapp) { %><a class="btn btn--line" href="https://wa.me/<%= S.whatsapp.replace(/\D/g,'') %>" rel="noopener">WhatsApp</a>
+  <% } else if (S.phone) { %><a class="btn btn--line" href="tel:<%= S.phone.replace(/[^+\d]/g,'') %>"><%= t('call') %></a>
+  <% } else if (path !== '/transparency') { %><a class="btn btn--line" href="<%= url('/transparency') %>"><%= t('see_accounts') %></a><% } %>
+</div>
+<% } %>
 <dialog class="lightbox" data-lightbox><button type="button" class="lightbox__x" data-close><%= t('close') %></button><img alt=""><p></p></dialog>
 <script src="/vendor/gsap.min.js" defer></script>
 <script src="/vendor/ScrollTrigger.min.js" defer></script>

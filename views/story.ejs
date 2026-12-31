@@ -4,13 +4,19 @@
   <h1 class="phead__title" data-split><%= L(s,'title') %></h1>
   <p class="phead__meta"><time datetime="<%= s.date %>"><%= date(s.date) %></time><% if (s.pslug) { %><a href="<%= url('/programs/' + s.pslug) %>"><%= L(s,'ptitle') %></a><% } %></p>
 </div></header>
-<figure class="wide" data-parallax><%- include('partials/photo', { src: s.image, alt: '', seed: s.id + 1 }) %></figure>
+<figure class="wide" data-parallax><%- include('partials/photo', { about: s.title_en, src: s.image, alt: '', seed: s.id + 1 }) %></figure>
 <article class="wrap article article--story">
   <div class="prose prose--story"><p class="prose__lead"><%= L(s,'excerpt') %></p><%- paras(L(s,'body')) %></div>
+  <% const here = origin + url('/stories/' + s.slug); %>
+  <div class="share"><h2 class="label"><%= t('share') %></h2>
+    <a class="btn btn--line" href="https://wa.me/?text=<%= encodeURIComponent(L(s,'title') + ' ' + here) %>" target="_blank" rel="noopener">WhatsApp</a>
+    <a class="btn btn--line" href="https://www.facebook.com/sharer/sharer.php?u=<%= encodeURIComponent(here) %>" target="_blank" rel="noopener">Facebook</a>
+    <button class="btn btn--line" type="button" data-copy="<%= here %>" data-done="<%= t('copied') %>"><%= t('copy_link') %></button>
+  </div>
 </article>
 <% if (more.length) { %>
 <section class="wrap related"><h2 class="h2"><%= t('stories_all') %></h2><div class="cards">
-  <% more.forEach((m, i) => { %><a class="story" href="<%= url('/stories/' + m.slug) %>"><figure class="story__img"><%- include('partials/photo', { src: m.image, alt: '', seed: i + 5, size: 'sm' }) %></figure><div class="story__txt"><time><%= date(m.date) %></time><h3><%= L(m,'title') %></h3></div></a><% }) %>
+  <% more.forEach((m, i) => { %><a class="story" href="<%= url('/stories/' + m.slug) %>"><figure class="story__img"><%- include('partials/photo', { about: m.title_en, src: m.image, alt: '', seed: i + 5, size: 'sm' }) %></figure><div class="story__txt"><time><%= date(m.date) %></time><h3><%= L(m,'title') %></h3></div></a><% }) %>
 </div></section>
 <% } %>
 <%- include('partials/cta') %>

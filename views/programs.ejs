@@ -3,7 +3,7 @@
 <section class="wrap plist">
   <% programs.forEach((p, i) => { %>
   <article class="prow">
-    <a class="prow__img" href="<%= url('/programs/' + p.slug) %>" data-reveal tabindex="-1" aria-hidden="true"><%- include('partials/photo', { src: p.image, alt: '', seed: i }) %></a>
+    <a class="prow__img" href="<%= url('/programs/' + p.slug) %>" data-reveal tabindex="-1" aria-hidden="true"><%- include('partials/photo', { about: p.title_en, src: p.image, alt: '', seed: i }) %></a>
     <div class="prow__txt">
       <h2><a href="<%= url('/programs/' + p.slug) %>"><%= L(p,'title') %></a></h2>
       <p><%= L(p,'summary') %></p>

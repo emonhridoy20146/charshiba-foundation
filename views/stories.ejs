@@ -3,7 +3,7 @@
 <section class="wrap"><div class="stories__grid stories__grid--all">
   <% stories.forEach((s, i) => { %>
   <a class="story<%= i === 0 ? ' story--lead' : '' %>" href="<%= url('/stories/' + s.slug) %>">
-    <figure class="story__img" data-reveal><%- include('partials/photo', { src: s.image, alt: '', seed: i + 2, size: i === 0 ? '' : 'sm' }) %></figure>
+    <figure class="story__img" data-reveal><%- include('partials/photo', { about: s.title_en, src: s.image, alt: '', seed: i + 2, size: i === 0 ? '' : 'sm' }) %></figure>
     <div class="story__txt"><time datetime="<%= s.date %>"><%= date(s.date) %></time><h3><%= L(s,'title') %></h3><p><%= L(s,'excerpt') %></p></div>
   </a>
   <% }) %>

@@ -24,6 +24,7 @@
     burger.setAttribute('aria-expanded', open);
     if (lenis) open ? lenis.stop() : lenis.start();
   };
+  matchMedia('(min-width: 68.01rem)').addEventListener('change', () => setMenu(false));
   burger?.addEventListener('click', () => setMenu(!root.classList.contains('menu-open')));
   addEventListener('keydown', e => e.key === 'Escape' && setMenu(false));
 
@@ -48,6 +49,27 @@
       box.showModal();
     }));
     box.addEventListener('click', e => (e.target === box || e.target.closest('[data-close]')) && box.close());
+  }
+
+  /* Donate form: one tap fills in a common taka amount */
+  const chips = $('[data-amounts]');
+  if (chips) {
+    const { amount, currency } = chips.closest('form').elements;
+    const mark = () => $$('button', chips).forEach(b => b.setAttribute('aria-pressed', currency.value === 'BDT' && amount.value === b.dataset.v));
+    chips.hidden = false;
+    chips.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; amount.value = b.dataset.v; currency.value = 'BDT'; mark(); });
+    amount.addEventListener('input', mark); currency.addEventListener('change', mark); mark();
+  }
+
+  /* Phone: the donate bar shows between the first screen and the closing appeal, which has its own button */
+  const dock = $('[data-dock]');
+  if (dock) {
+    const covered = new Set();
+    const io = new IntersectionObserver(es => {
+      es.forEach(e => (e.isIntersecting ? covered.add(e.target) : covered.delete(e.target)));
+      dock.classList.toggle('is-on', !covered.size);
+    });
+    $$('[data-hero], .phead, .cta, .foot').forEach(el => io.observe(el));
   }
 
   /* ---- motion ---- */
@@ -98,16 +120,6 @@
       gsap.to(o, { v: end, duration: 2, ease: 'power3.out', onUpdate: () => (el.textContent = fmt.format(o.v)), scrollTrigger: { trigger: el, start: 'top 88%', once: true } });
     });
 
-    /* Programmes: the page holds still while the row travels sideways */
-    const mm = gsap.matchMedia();
-    mm.add('(min-width: 56rem)', () => {
-      $$('[data-hscroll]').forEach(sec => {
-        const track = $('[data-track]', sec);
-        const dist = () => Math.max(0, track.scrollWidth - innerWidth);
-        gsap.to(track, { x: () => -dist(), ease: 'none', scrollTrigger: { trigger: sec, start: 'top top', end: () => '+=' + dist(), pin: true, scrub: 0.5, invalidateOnRefresh: true, anticipatePin: 1 } });
-      });
-    });
-
     /* Photographs drift inside their frames, and open like a shutter the first time */
     $$('[data-parallax]').forEach(el => {
       gsap.fromTo(el.firstElementChild, { yPercent: -7 }, { yPercent: 7, ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true } });
@@ -117,7 +129,7 @@
       gsap.fromTo(el.firstElementChild, { scale: 1.18 }, { scale: 1, duration: 1.8, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 86%', once: true } });
     });
     $$('[data-split-scroll]').forEach(el => {
-      const split = new SplitText(el, { type: 'lines', mask: 'lines' });
+      const split = new SplitText(el, { type: 'lines', mask: 'lines', linesClass: 'ln' });
       gsap.from(split.lines, { yPercent: 110, duration: 1.2, ease: 'expo.out', stagger: 0.1, scrollTrigger: { trigger: el, start: 'top 80%', once: true } });
     });
 

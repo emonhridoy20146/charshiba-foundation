@@ -4,19 +4,24 @@
   <p class="phead__lead"><%= t('d_sub') %></p>
 </div></header>
 <% const bank = [['d_account_name', S.bank_account_name], ['d_bank_name', S.bank_name], ['d_branch', S.bank_branch], ['d_account_no', S.bank_account_no], ['d_routing', S.bank_routing], ['d_swift', S.bank_swift]].filter(r => r[1]); %>
+<% if (!sent) { %>
+<ol class="wrap steps">
+  <% t('d_steps').forEach(([h, p], i) => { %><li><b><%= num(i + 1) %></b><div><h2 class="h3"><%= h %></h2><p><%= p %></p></div></li><% }) %>
+</ol>
+<% } %>
 <section class="wrap give">
   <div class="give__ways">
     <div class="way">
       <h2 class="h3"><%= t('d_bank') %></h2>
       <% if (bank.length) { %><dl class="acct"><% bank.forEach(([k, v]) => { %><div><dt><%= t(k) %></dt><dd><span><%= v %></span><button type="button" class="copy" data-copy="<%= v %>" data-done="<%= t('copied') %>"><%= t('copy') %></button></dd></div><% }) %></dl>
-      <% } else { %><p class="muted"><%= t('d_pending') %></p><% } %>
+      <% } else { %><p class="muted"><%= t('d_pending') %> <a href="<%= url('/contact') %>"><%= t('c_title') %></a></p><% } %>
     </div>
     <div class="way">
       <h2 class="h3"><%= t('d_mobile') %></h2>
       <% if (S.bkash || S.nagad) { %><dl class="acct">
         <% if (S.bkash) { %><div><dt>bKash</dt><dd><span><%= S.bkash %></span><button type="button" class="copy" data-copy="<%= S.bkash %>" data-done="<%= t('copied') %>"><%= t('copy') %></button></dd></div><% } %>
         <% if (S.nagad) { %><div><dt>Nagad</dt><dd><span><%= S.nagad %></span><button type="button" class="copy" data-copy="<%= S.nagad %>" data-done="<%= t('copied') %>"><%= t('copy') %></button></dd></div><% } %>
-      </dl><% } else { %><p class="muted"><%= t('d_pending') %></p><% } %>
+      </dl><% } else { %><p class="muted"><%= t('d_pending') %> <a href="<%= url('/contact') %>"><%= t('c_title') %></a></p><% } %>
     </div>
     <p class="give__note"><%= L(S,'donate_note') %></p>
     <a class="link" href="<%= url('/transparency') %>"><%= t('read_ledger') %></a>
@@ -30,14 +35,16 @@
     <form method="post" action="<%= url('/donate') %>" class="form">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <p class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></p>
-      <label class="f"><span><%= t('d_name') %></span><input name="name" required maxlength="120" autocomplete="name"></label>
-      <label class="f f--half"><span><%= t('d_email') %></span><input type="email" name="email" maxlength="160" autocomplete="email"></label>
-      <label class="f f--half"><span><%= t('d_country') %></span><input name="country" maxlength="60" autocomplete="country-name"></label>
-      <label class="f f--half"><span><%= t('d_amount') %></span><input name="amount" required inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?"></label>
-      <label class="f f--half"><span><%= t('d_currency') %></span><select name="currency"><% ['BDT','USD','EUR','GBP','CAD','AUD','SAR','AED','QAR','KWD','MYR','SGD'].forEach(c => { %><option><%= c %></option><% }) %></select></label>
+      <fieldset class="f amounts"><legend><%= t('d_amount') %></legend>
+        <div class="chips" data-amounts hidden><% [500, 1000, 2000, 5000].forEach(n => { %><button type="button" data-v="<%= n %>"><%= money(n) %></button><% }) %></div>
+        <div class="amounts__in"><input name="amount" required inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?" aria-label="<%= t('d_amount') %>"><select name="currency" aria-label="<%= t('d_currency') %>"><% ['BDT','USD','EUR','GBP','CAD','AUD','SAR','AED','QAR','KWD','MYR','SGD'].forEach(c => { %><option><%= c %></option><% }) %></select></div>
+      </fieldset>
       <label class="f f--half"><span><%= t('d_method') %></span><select name="method"><option value="Bank transfer"><%= t('ways_bank') %></option><option>bKash</option><option>Nagad</option><option value="Cash"><%= t('ways_person') %></option></select></label>
-      <label class="f f--half"><span><%= t('d_ref') %></span><input name="reference" maxlength="120"></label>
+      <label class="f f--half"><span><%= t('d_ref') %> <em><%= t('optional') %></em></span><input name="reference" maxlength="120" autocomplete="off"></label>
       <label class="f"><span><%= t('d_program') %></span><select name="program_id"><option value=""><%= t('t_general') %></option><% programs.forEach(p => { %><option value="<%= p.id %>"<%= pick === p.id ? ' selected' : '' %>><%= L(p,'title') %></option><% }) %></select></label>
+      <label class="f"><span><%= t('d_name') %></span><input name="name" required maxlength="120" autocomplete="name"></label>
+      <label class="f f--half"><span><%= t('d_email') %> <em><%= t('d_email_why') %></em></span><input type="email" name="email" maxlength="160" autocomplete="email"></label>
+      <label class="f f--half"><span><%= t('d_country') %> <em><%= t('optional') %></em></span><input name="country" maxlength="60" autocomplete="country-name"></label>
       <label class="f"><span><%= t('d_note') %></span><textarea name="note" rows="3" maxlength="1000"></textarea></label>
       <label class="check"><input type="checkbox" name="anonymous" value="1"><span><%= t('d_anon') %></span></label>
       <button class="btn btn--give" type="submit"><%= t('d_send') %></button>

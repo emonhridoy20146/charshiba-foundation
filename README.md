@@ -5,10 +5,19 @@ for content, photographs, donations and expenses.
 
 ## Run
 
+The database is PostgreSQL on [Neon](https://neon.tech). Create a project there, copy its
+connection string (Connect button), and put it in a file named `.env` in this folder:
+
+```
+DATABASE_URL=postgresql://...neon.tech/neondb?sslmode=require
+```
+
 ```bash
 npm install
 npm start
 ```
+
+The tables and sample content are created on the first start.
 
 Open http://localhost:3000. On the first run the admin password is printed in the
 terminal and saved to `data/FIRST_LOGIN.txt`. Log in at `/admin` (username `admin`)
@@ -20,13 +29,25 @@ Set these environment variables:
 
 | Variable | Purpose |
 | --- | --- |
+| `DATABASE_URL` | Neon connection string (required) |
 | `NODE_ENV=production` | secure cookies, HTTPS upgrade |
 | `PORT` | port to listen on (default 3000) |
 | `SESSION_SECRET` | long random string |
-| `ADMIN_PASSWORD` | optional: first admin password instead of a generated one |
-| `DATA_DIR` | optional: where the database and uploads live (default `./data`) |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_EMAIL` | optional: the first admin login (default `admin` with a generated password) |
+| `DATA_DIR` | optional: where uploads and backups live (default `./data`) |
 
 Run it behind HTTPS. `DEPLOY.md` has the full step-by-step (Docker with automatic HTTPS, or systemd), plus backup and restore.
+
+## Admin logins
+
+The first start creates one. To add another, or if nobody can log in any more:
+
+```bash
+npm run seed-admin -- rahim
+```
+
+If that username already exists nothing changes; add `--reset` to give it a new password.
+The password is `ADMIN_PASSWORD` when that is set, otherwise a generated one is printed.
 
 ## Sample (test) data
 
@@ -34,19 +55,31 @@ A fresh install fills itself with sample data on first start: 6 programmes, 3 st
 8 photo captions, 4 impact numbers, a timeline, 10 donations and 12 expenses. It lives in
 `db.js`, so it is part of this repository.
 
-To get it back later (for testing or a demo), stop the site and run:
+To get it back later (for testing or a demo), run:
 
 ```bash
 npm run sample-data -- --yes
 ```
 
-The database in use is set aside as `data/app.db.before-reset-...`, not deleted.
+What was in the database is saved to `data/backups/` first.
 
 ## Backup
 
-Everything the foundation enters lives in the `data/` folder: `app.db` (all content
-and the ledger) and `uploads/` (photographs and receipts). `npm run backup` writes a dated
-archive of both into `data/backups/`.
+All content and the ledger live in Neon; photographs, receipts and PDFs live on the server in
+`data/uploads/`. `npm run backup` writes a dated archive of both into `data/backups/`.
+To put one back (this replaces what is in the database):
+
+```bash
+npm run import -- data/backups/charshiba-DATE.tar.gz --yes
+```
+
+Because uploads are files on disk, host the site where the disk is permanent (a VPS). On Vercel,
+or Render without a disk, uploaded photographs would disappear.
+
+## Moving an older SQLite install to Neon
+
+With `DATABASE_URL` set and Node 22.13 or newer, `npm run import -- data/app.db --yes` copies everything
+from the old database file. The old file is left as it is.
 
 ## Before going live
 
