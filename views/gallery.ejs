@@ -6,7 +6,7 @@
   </p>
 </div></header>
 <section class="wrap"><div class="grid-photos grid-photos--all">
-  <% photos.forEach((g, i) => { %><figure class="gphoto" data-zoom data-p="<%= g.program_id || '' %>"><%- include('partials/photo', { src: g.image, alt: L(g,'caption'), seed: i, size: 'sm', full: true }) %><figcaption><%= L(g,'caption') %></figcaption></figure><% }) %>
+  <% photos.forEach((g, i) => { %><figure class="gphoto" data-zoom data-p="<%= g.program_id || '' %>"><%- include('partials/photo', { about: g.caption_en, src: g.image, alt: L(g,'caption'), seed: i, size: 'sm', full: true }) %><figcaption><%= L(g,'caption') %></figcaption></figure><% }) %>
 </div></section>
 <%- include('partials/cta') %>
 <%- include('partials/foot') %>

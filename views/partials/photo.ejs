@@ -1,11 +1,2 @@
-<% /* A photograph, or a drawn river scene in its place until one is uploaded. */
-const pal = [['#cfe3df','#f4d48a','#7fb0a4','#6fa9a8','#1f5c3d'],['#f3c98b','#f0a81c','#b9895a','#c98f4e','#0c3a40'],['#bcd6e0','#e9f0ee','#86a9b5','#5f93a6','#17454b'],['#dfe9c9','#f6e7a8','#8fb58a','#79b0a6','#2c7a4b']][(locals.seed||0)%4];
-const sx = 90 + ((locals.seed||0)*67)%220; %>
-<% if (locals.src) { %><img src="<%= img(src, locals.size) %>" alt="<%= locals.alt || '' %>" loading="lazy" decoding="async"<%- locals.full ? ` data-full="${img(src)}"` : '' %>>
-<% } else { %><svg class="ph" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="<%= t('photo_soon') %>">
-<defs><linearGradient id="phg<%= locals.seed||0 %>" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="<%= pal[0] %>"/><stop offset=".62" stop-color="<%= pal[1] %>"/></linearGradient></defs>
-<rect width="400" height="300" fill="url(#phg<%= locals.seed||0 %>)"/><circle cx="<%= sx %>" cy="150" r="26" fill="#fff6d8" opacity=".9"/>
-<path d="M0 178q40-14 80-6t70-8 90 4 80-6 80 8v140H0z" fill="<%= pal[2] %>"/><rect y="196" width="400" height="104" fill="<%= pal[3] %>"/>
-<path d="M<%= sx-30 %> 212h60M<%= sx-18 %> 226h36M<%= sx-40 %> 242h80" stroke="#fff" stroke-width="2" opacity=".4" stroke-linecap="round"/>
-<path d="M<%= 400-sx-30 %> 232q30 13 60 0l-4-2q-26 9-52 0z" fill="<%= pal[4] %>"/>
-<path d="M0 262q90-22 190-8t210-10v56H0z" fill="<%= pal[4] %>"/></svg><% } %>
+<%# A photograph, or a drawn scene in its place until one is uploaded. `about` is the English title the scene is chosen from. -%>
+<% if (locals.src) { %><img src="<%= img(src, locals.size) %>" alt="<%= locals.alt || '' %>" loading="lazy" decoding="async"<%- locals.full ? ` data-full="${img(src)}"` : '' %>><% } else { %><%- art(locals.about, locals.seed, t('photo_soon')) %><% } %>

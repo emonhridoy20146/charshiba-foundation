@@ -28,16 +28,16 @@
   <% } %>
 </section>
 
-<section class="work" data-hscroll>
-  <div class="work__pin">
+<section class="work">
+  <div class="work__in">
     <div class="wrap work__head">
       <h2 class="h2"><%= t('programs_title') %></h2>
       <a class="link" href="<%= url('/programs') %>"><%= t('programs_all') %></a>
     </div>
-    <div class="work__track" data-track>
+    <div class="work__track">
       <% programs.forEach((p, i) => { %>
       <a class="pcard" href="<%= url('/programs/' + p.slug) %>">
-        <figure class="pcard__img"><%- include('partials/photo', { src: p.image, alt: L(p,'title'), seed: i, size: 'sm' }) %></figure>
+        <figure class="pcard__img"><%- include('partials/photo', { about: p.title_en, src: p.image, alt: L(p,'title'), seed: i, size: 'sm' }) %></figure>
         <h3 class="pcard__title"><%= L(p,'title') %></h3>
         <p class="pcard__sum"><%= L(p,'summary') %></p>
       </a>
@@ -47,6 +47,7 @@
 </section>
 
 <section class="band<%= S.banner_image ? '' : ' band--plain' %>">
+  <% if (!S.banner_image) { %><div class="band__art" aria-hidden="true"><%- art('doctor', 0, '', 'dusk') %></div><% } %>
   <% if (S.banner_image) { %><div class="band__img" data-parallax><%- include('partials/photo', { src: S.banner_image, alt: '' }) %></div><% } %>
   <blockquote class="wrap band__quote">
     <p data-split-scroll>“<%= L(S,'quote') %>”</p>
@@ -84,7 +85,7 @@
     <div class="stories__grid">
       <% stories.forEach((s, i) => { %>
       <a class="story<%= i === 0 ? ' story--lead' : '' %>" href="<%= url('/stories/' + s.slug) %>">
-        <figure class="story__img" data-reveal><%- include('partials/photo', { src: s.image, alt: '', seed: i + 2, size: i === 0 ? '' : 'sm' }) %></figure>
+        <figure class="story__img" data-reveal><%- include('partials/photo', { about: s.title_en, src: s.image, alt: '', seed: i + 2, size: i === 0 ? '' : 'sm' }) %></figure>
         <div class="story__txt"><time datetime="<%= s.date %>"><%= date(s.date) %></time><h3><%= L(s,'title') %></h3><p><%= L(s,'excerpt') %></p></div>
       </a>
       <% }) %>
@@ -102,6 +103,7 @@
       </ol>
     </div>
     <div class="place__txt">
+      <% if (!S.map_embed_url) { %><figure class="place__art"><%- art('', 0) %></figure><% } %>
       <p><%= L(S,'reach') %></p>
       <% if (S.map_embed_url && /^https:\/\/(www|maps)\.google\.com\//.test(S.map_embed_url)) { %><iframe class="map" src="<%= S.map_embed_url %>" loading="lazy" title="Map" referrerpolicy="no-referrer-when-downgrade"></iframe><% } %>
     </div>

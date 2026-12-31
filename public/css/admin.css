@@ -6,6 +6,8 @@ body{margin:0;font:400 1rem/1.5 "Anek",system-ui,sans-serif;color:var(--ink);bac
 a{color:var(--tide);text-underline-offset:.2em}
 h1,h2,p{margin:0}
 :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.side__in{display:flex;flex-direction:column;gap:1rem;flex:1}
+.side__btn{display:none}
 .side{background:var(--tide);color:#fff;padding:1.25rem 1rem;display:flex;flex-direction:column;gap:1rem;position:sticky;top:0;height:100vh;overflow-y:auto}
 .side a{color:#fff;text-decoration:none}
 .side__brand{display:grid;line-height:1.1;padding:.25rem .6rem .75rem}
@@ -75,7 +77,36 @@ fieldset.form{border:1px solid var(--line);margin-inline:0} legend{font-weight:6
 .login{background:#fff;border:1px solid var(--line);border-radius:6px;padding:2rem;width:min(100%,23rem);display:grid;gap:1rem}
 .login h1{font-size:1.5rem;font-stretch:82%;font-weight:680;line-height:1.1} .login>p{color:var(--mute);margin-top:-.6rem}
 .login label{display:grid;gap:.3rem;font-weight:560} .login input{min-height:2.8rem;padding:.5rem .7rem;border:1px solid #a9b9b5;border-radius:4px;font:inherit}
-@media (max-width:52rem){body{grid-template-columns:1fr}.side{position:static;height:auto}.side nav{grid-template-columns:1fr 1fr}.side nav p{grid-column:1/-1}.fld--half{grid-column:1/-1}}
+@media (max-width:52rem){
+  body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+  .side{position:sticky;top:0;z-index:20;height:auto;max-height:100dvh;flex-flow:row wrap;align-items:center;justify-content:space-between;gap:0;padding:.5rem 1rem}
+  .side__brand{padding:.25rem 0}
+  .side__btn{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;padding:.3rem 1rem;border:1px solid rgba(255,255,255,.4);border-radius:4px;background:none;color:#fff;font:inherit;font-weight:560;cursor:pointer}
+  .side__btn i{font-style:normal;background:var(--amber);color:var(--ink);border-radius:9px;padding:0 .45rem;font-size:.8rem;font-weight:700}
+  .side__btn[aria-expanded=true]{background:rgba(255,255,255,.16)}
+  .side__in{display:none;flex-basis:100%;padding-block:.5rem 1rem}
+  .side.is-open .side__in{display:flex}
+  .side nav{grid-template-columns:1fr 1fr}.side nav p{grid-column:1/-1}.side nav a{min-height:2.75rem;align-items:center;flex-wrap:wrap;gap:0 .5rem}
+  .side__foot{grid-template-columns:1fr 1fr}.side__foot a,.side__foot button{min-height:2.5rem;display:flex;align-items:center}
+  .main{padding-top:1.25rem}
+  .kpis{grid-template-columns:1fr 1fr;gap:.6rem}.kpis div{padding:.8rem .9rem}.kpis b{font-size:1.45rem}.kpis span,.kpis small{font-size:.82rem}
+  .card{padding:1rem}.card .t td,.card .t th{padding-inline:.35rem}.card .t td:first-child,.card .t th:first-child{padding-left:0}.card .t td:last-child,.card .t th:last-child{padding-right:0}
+  .barcell{width:22%}
+  .bar input[type=search]{flex:1 1 100%}.bar select{flex:1}.bar__sum{flex-basis:100%;margin:0}
+  .fld input:not([type=checkbox],[type=file]),.fld select,.fld textarea,.bar input,.bar select,.b{min-height:2.85rem}
+  .fld--check{min-height:2.5rem}
+  /* Each row of a list becomes its own entry: name and amount first, the rest as labelled lines */
+  .t--cards,.t--cards tbody{display:block}.t--cards thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .t--cards tr{display:flex;flex-wrap:wrap;gap:.2rem .9rem;align-items:baseline;padding:.9rem 1rem;border-bottom:1px solid var(--line);position:relative}
+  .t--cards tr:last-child{border-bottom:0}
+  .t--cards td{padding:0;border:0;text-align:left!important;font-size:.92rem;min-width:0;overflow-wrap:anywhere}
+  .t--cards td[data-l]:not(.lead,.money,.pic,[data-l=""],[data-l=Status])::before{content:attr(data-l) ": ";color:var(--mute)}
+  .t--cards .lead{order:-2;flex:1 1 55%;font-size:1.05rem;font-weight:600}.t--cards .money{order:-1;font-size:1.05rem;font-weight:640;color:var(--ink)}
+  .t--cards .pic{order:-3;flex:0 0 3.5rem}.t--cards .none:not(.pic,.lead){display:none}
+  .t--cards .edit{margin-left:auto}.t--cards .edit a{display:inline-flex;align-items:center;min-height:2.25rem;padding-inline:.4rem}
+  .t--cards .empty{flex:1;text-align:center!important}
+}
+@media (max-width:40rem){.fld--half{grid-column:1/-1}.form__act .b--main{flex:1;justify-content:center}}
 @media print{.side,.top__act,.bar button,.bar a{display:none}body{display:block;background:#fff}.card,.kpis div{break-inside:avoid}}
 /* printable receipt */
 .rc-body{display:block;padding:1.5rem;background:var(--bg)}

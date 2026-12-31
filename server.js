@@ -13,6 +13,7 @@ const { db, init, DATA_DIR, slugify } = require('./db');
 const i18n = require('./i18n');
 const resources = require('./resources');
 const mailer = require('./mailer');
+const { art } = require('./art');
 
 const app = express();
 const PROD = process.env.NODE_ENV === 'production';
@@ -95,7 +96,7 @@ app.use(async (req, res, next) => {
     usd: n => '$' + new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format((n || 0) / (parseFloat(S.usd_rate) || 120)),
     date: d => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); },
     cat: c => (lang === 'bn' && i18n.categories[c]) || c,
-    paras: rich,
+    paras: rich, art,
     img: (f, size) => (f ? `/uploads/${size === 'sm' ? f.replace(/\.webp$/, '-sm.webp') : f}` : ''),
     origin: siteUrl(req),
     title: '', description: '', ogImage: ''
@@ -256,7 +257,7 @@ admin.use(async (req, res, next) => {
   res.locals.user = req.session.user || null;
   res.locals.mailOn = mailer.enabled;
   res.locals.flash = req.session.flash || ''; req.session.flash = null;
-  res.locals.bdt = n => '৳' + new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(n || 0);
+  res.locals.bdt = n => (n < 0 ? '-' : '') + '৳' + new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(Math.abs(n || 0));
   if (req.session.user) {
     res.locals.badges = {
       donations: (await db.prepare("SELECT COUNT(*) n FROM donations WHERE status='pending'").get()).n,

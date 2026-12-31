@@ -1,5 +1,6 @@
 <%- include('_top', { title: R.label }) %>
 <% const qs = extra => { const p = new URLSearchParams({ ...query, ...extra }); [...p].forEach(([k, v]) => v === '' && p.delete(k)); return '?' + p; }; %>
+<% const lead = R.lead || R.list[R.list[0][2] === 'image' ? 1 : 0][0]; /* the column that names the entry and links to it */ %>
 <header class="top"><h1><%= R.label %> <small><%= R.bn %></small></h1>
   <p class="top__act">
     <% if (['donations','expenses'].includes(resKey)) { %><a class="b" href="/admin/export/<%= resKey %>.csv">Download CSV</a><% } %>
@@ -15,21 +16,21 @@
   <button class="b">Filter</button>
   <span class="bar__sum"><%= total.n %> <%= total.n === 1 ? 'entry' : 'entries' %><% if (R.sum) { %>, total <b><%= bdt(total.s) %></b><% } %></span>
 </form>
-<div class="tw"><table class="t t--list">
+<div class="tw"><table class="t t--list t--cards">
   <thead><tr><% R.list.forEach(c => { %><th class="<%= c[2] === 'money' ? 'r' : '' %>"><%= c[1] %></th><% }) %><th></th></tr></thead>
   <tbody>
   <% rows.forEach(row => { %><tr class="<%= row.is_demo ? 'demo' : '' %><%= R.table === 'messages' && !row.is_read ? ' unread' : '' %>">
-    <% R.list.forEach((c, i) => { const v = row[c[0]]; %><td class="<%= c[2] === 'money' ? 'r nw' : '' %>">
+    <% R.list.forEach((c, i) => { const v = row[c[0]]; %><td data-l="<%= c[1] %>" class="<%= c[2] === 'money' ? 'r nw money' : '' %><%= c[2] === 'image' ? ' pic' : '' %><%= c[0] === lead ? ' lead' : '' %><%= v === '' || v == null ? ' none' : '' %>">
       <% if (c[2] === 'image') { %><% if (v) { %><img class="thumb" src="/uploads/<%= v.replace(/\.webp$/, '-sm.webp') %>" alt=""><% } else { %><span class="thumb thumb--none">no photo</span><% } %>
       <% } else if (c[2] === 'file') { %><% if (v) { %><a href="/uploads/<%= v %>" target="_blank">PDF</a><% } else { %>none<% } %>
       <% } else if (c[2] === 'money') { %><%= bdt(v) %>
       <% } else if (c[2] === 'bool') { %><%= v ? 'Yes' : 'No' %>
       <% } else if (c[2] === 'status') { %><span class="tag tag--<%= v %>"><%= v %></span>
-      <% } else if (i === (R.list[0][2] === 'image' ? 1 : 0)) { %><a href="/admin/r/<%= resKey %>/<%= row.id %>"><%= v || '(empty)' %></a>
+      <% } else if (c[0] === lead) { %><a href="/admin/r/<%= resKey %>/<%= row.id %>"><%= v || '(empty)' %></a>
       <% } else { %><%= v ?? '' %><% } %>
       <% if (row.is_demo && i === 0) { %><span class="tag">sample</span><% } %>
     </td><% }) %>
-    <td class="r"><a href="/admin/r/<%= resKey %>/<%= row.id %>"><%= R.noCreate ? 'Open' : 'Edit' %></a></td>
+    <td class="r edit"><a href="/admin/r/<%= resKey %>/<%= row.id %>"><%= R.noCreate ? 'Open' : 'Edit' %></a></td>
   </tr><% }) %>
   <% if (!rows.length) { %><tr><td colspan="<%= R.list.length + 1 %>" class="empty">Nothing here yet.<% if (!R.noCreate) { %> <a href="/admin/r/<%= resKey %>/new">Add the first <%= R.one.toLowerCase() %></a>.<% } %></td></tr><% } %>
   </tbody>

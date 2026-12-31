@@ -1,8 +1,8 @@
 <%- include('_top', { title: 'Admin users' }) %>
 <header class="top"><h1>Admin users</h1></header>
 <p class="help">Everyone listed here can log in and change the website and the accounts. Give each committee member their own login instead of sharing one password, and remove a login when someone leaves.</p>
-<div class="tw"><table class="t t--list"><thead><tr><th>Username</th><th>Email</th><th>Added</th><th></th></tr></thead><tbody>
-<% users.forEach(u => { %><tr><td><b><%= u.username %></b><% if (u.id === user.id) { %> <span class="tag">you</span><% } %></td><td><%= u.email || 'none' %></td><td><%= u.created_at %></td>
+<div class="tw"><table class="t t--list t--cards"><thead><tr><th>Username</th><th>Email</th><th>Added</th><th></th></tr></thead><tbody>
+<% users.forEach(u => { %><tr><td class="lead"><b><%= u.username %></b><% if (u.id === user.id) { %> <span class="tag">you</span><% } %></td><td data-l="Email"><%= u.email || 'none' %></td><td data-l="Added"><%= u.created_at %></td>
   <td class="r"><% if (u.id !== user.id) { %><form method="post" action="/admin/users/<%= u.id %>/delete" data-confirm="Remove the login for <%= u.username %>?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="b b--danger">Remove</button></form><% } %></td></tr><% }) %>
 </tbody></table></div>
 <form class="form card form--narrow" method="post" action="/admin/users" style="margin-top:1.5rem">

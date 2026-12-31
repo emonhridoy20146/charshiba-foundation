@@ -10,7 +10,7 @@ const bi = (n, l, t = 'text', extra = {}) => [
 
 const resources = {
   donations: {
-    group: 'Accounts', label: 'Donations', bn: 'অনুদান', one: 'Donation', table: 'donations', order: 't.date DESC, t.id DESC',
+    group: 'Accounts', label: 'Donations', bn: 'অনুদান', one: 'Donation', table: 'donations', lead: 'donor_name', order: 't.date DESC, t.id DESC',
     search: ['donor_name', 'receipt_no', 'reference', 'donor_email'], filters: ['year', 'status'], sum: 'amount_bdt',
     list: [['date', 'Date'], ['receipt_no', 'Receipt'], ['donor_name', 'Donor'], ['donor_country', 'Country'], ['method', 'Method'], ['program', 'For'], ['amount_bdt', 'Taka', 'money'], ['status', 'Status', 'status']],
     help: 'Record every gift here. Only entries marked "verified" are counted on the public transparency page. Gifts sent through the website form arrive as "pending" for you to check against the bank or bKash statement.',
@@ -33,7 +33,7 @@ const resources = {
     ]
   },
   expenses: {
-    group: 'Accounts', label: 'Expenses', bn: 'খরচ', one: 'Expense', table: 'expenses', order: 't.date DESC, t.id DESC',
+    group: 'Accounts', label: 'Expenses', bn: 'খরচ', one: 'Expense', table: 'expenses', lead: 'description', order: 't.date DESC, t.id DESC',
     search: ['description', 'payee', 'voucher_no'], filters: ['year', 'category'], sum: 'amount_bdt',
     list: [['date', 'Date'], ['voucher_no', 'Voucher'], ['category', 'Category'], ['program', 'Programme'], ['description', 'Spent on'], ['payee', 'Paid to'], ['amount_bdt', 'Taka', 'money']],
     help: 'Record what was spent, where and on what. Attach a photo of the voucher or receipt. Entries marked public appear in the "recent spending" list on the transparency page.',
@@ -138,7 +138,7 @@ const resources = {
     ]
   },
   messages: {
-    group: 'Inbox', label: 'Messages', bn: 'বার্তা', one: 'Message', table: 'messages', order: 't.is_read, t.id DESC', search: ['name', 'email', 'subject'], noCreate: true,
+    group: 'Inbox', label: 'Messages', bn: 'বার্তা', one: 'Message', table: 'messages', lead: 'name', order: 't.is_read, t.id DESC', search: ['name', 'email', 'subject'], noCreate: true,
     list: [['created_at', 'Received'], ['name', 'From'], ['country', 'Country'], ['subject', 'Subject'], ['is_read', 'Read', 'bool']],
     fields: [
       { n: 'name', l: 'From', t: 'text' }, { n: 'email', l: 'Email', t: 'text', half: true }, { n: 'country', l: 'Country', t: 'text', half: true },

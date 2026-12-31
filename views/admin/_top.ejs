@@ -11,6 +11,8 @@
 <% if (user) { const groups = {}; Object.entries(resources).forEach(([k, r]) => (groups[r.group] ??= []).push([k, r])); %>
 <aside class="side">
   <a class="side__brand" href="/admin"><b>Charshiba</b><small>Foundation admin</small></a>
+  <button class="side__btn" type="button" aria-expanded="false" aria-controls="menu" data-menu>Menu<% if (badges.donations + badges.messages) { %> <i><%= badges.donations + badges.messages %></i><% } %></button>
+  <div class="side__in" id="menu">
   <nav>
     <a href="/admin"<%- path === '/' ? ' aria-current="page"' : '' %>>Overview <small>সারসংক্ষেপ</small></a>
     <% ['Accounts', 'Website', 'Inbox'].forEach(g => { %>
@@ -26,6 +28,7 @@
     <a href="/admin/users">Admin users</a>
     <a href="/admin/account">Account (<%= user.username %>)</a>
     <form method="post" action="/admin/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button>Log out</button></form>
+  </div>
   </div>
 </aside>
 <% } %>

@@ -14,9 +14,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0c3a40">
 <link rel="alternate" hreflang="<%= lang === 'bn' ? 'en' : 'bn' %>" href="<%= altUrl %>">
+<link rel="canonical" href="<%= origin + (lang === 'bn' ? '/bn' : '') + (path === '/' && lang === 'bn' ? '' : path) %>">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/anek-latin-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/site.css">
+<% if (lang === 'bn') { %><link rel="preload" href="/fonts/anek-bangla-bengali-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<% } %><link rel="stylesheet" href="/css/site.css">
 <script type="application/ld+json"><%- JSON.stringify({ '@context': 'https://schema.org', '@type': 'NGO', name: S.org_name_en, alternateName: S.org_name_bn, description: S.hero_sub_en, address: { '@type': 'PostalAddress', addressLocality: 'Galachipa', addressRegion: 'Patuakhali', addressCountry: 'BD' }, ...(S.email ? { email: S.email } : {}), ...(S.phone ? { telephone: S.phone } : {}), ...(S.facebook ? { sameAs: [S.facebook] } : {}) }).replace(/</g, '\\u003c') %></script>
 <script src="/js/pre.js"></script>
 </head>
@@ -32,8 +34,10 @@
     </a>
     <nav class="nav" id="nav" aria-label="Main">
       <% nav.forEach(([h,k]) => { %><a href="<%= url(h) %>"<%- path.startsWith(h) ? ' aria-current="page"' : '' %>><%= t(k) %></a><% }) %>
+      <a class="btn btn--give nav__give" href="<%= url('/donate') %>"><%= t('donate') %></a>
       <a class="nav__lang" href="<%= altUrl %>" lang="<%= lang === 'bn' ? 'en' : 'bn' %>"><%= t('lang_switch') %></a>
     </nav>
+    <a class="head__lang" href="<%= altUrl %>" lang="<%= lang === 'bn' ? 'en' : 'bn' %>"><%= t('lang_switch') %></a>
     <a class="btn btn--give head__give" href="<%= url('/donate') %>"><%= t('donate') %></a>
     <button class="burger" type="button" aria-controls="nav" aria-expanded="false" data-burger><span class="sr"><%= t('menu') %></span><i></i><i></i></button>
   </div>

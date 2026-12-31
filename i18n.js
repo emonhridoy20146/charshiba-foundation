@@ -35,7 +35,9 @@ module.exports = {
     phone: 'Phone', email: 'Email', address: 'Address',
     footer_line: 'A volunteer-run community foundation in Charshiba, Patuakhali, Bangladesh.', rights: 'All rights reserved.',
     nf_title: 'This page is not here.', nf_text: 'It may have been moved or renamed.', home: 'Back to the home page',
-    lang_switch: 'বাংলা', photo_soon: 'Photograph to be added'
+    lang_switch: 'বাংলা', photo_soon: 'Drawing, until a photograph is added',
+    share: 'Share this story', copy_link: 'Copy link', call: 'Call us', see_accounts: 'See the accounts', optional: '(optional)', d_email_why: '(for your receipt)',
+    d_steps: [['Send your gift', 'By bank transfer, bKash or Nagad, or in person.'], ['Tell us about it', 'Use the form on this page, so we can find your transfer.'], ['Get your receipt', 'We confirm the transfer, send a receipt and add it to the public ledger.']]
   },
   bn: {
     nav_work: 'আমাদের কাজ', nav_stories: 'গল্প', nav_about: 'পরিচিতি', nav_transparency: 'স্বচ্ছতা', nav_gallery: 'ছবি', nav_contact: 'যোগাযোগ',
@@ -72,7 +74,9 @@ module.exports = {
     phone: 'ফোন', email: 'ইমেইল', address: 'ঠিকানা',
     footer_line: 'পটুয়াখালীর চরশিবায় স্বেচ্ছাসেবকদের পরিচালিত একটি স্থানীয় ফাউন্ডেশন।', rights: 'সর্বস্বত্ব সংরক্ষিত।',
     nf_title: 'এই পাতাটি এখানে নেই।', nf_text: 'হয়তো সরানো হয়েছে বা নাম বদলেছে।', home: 'প্রথম পাতায় ফিরুন',
-    lang_switch: 'English', photo_soon: 'ছবি যুক্ত করা হবে'
+    lang_switch: 'English', photo_soon: 'আঁকা ছবি, আসল ছবি পরে যুক্ত হবে',
+    share: 'গল্পটি শেয়ার করুন', copy_link: 'লিংক কপি', call: 'ফোন করুন', see_accounts: 'হিসাব দেখুন', optional: '(ঐচ্ছিক)', d_email_why: '(রসিদ পাঠানোর জন্য)',
+    d_steps: [['অনুদান পাঠান', 'ব্যাংক, বিকাশ বা নগদে, অথবা সরাসরি।'], ['আমাদের জানান', 'এই পাতার ফর্মটি পূরণ করুন, যাতে আপনার লেনদেনটি খুঁজে পাই।'], ['রসিদ নিন', 'লেনদেন যাচাই করে রসিদ পাঠাব এবং প্রকাশ্য খাতায় লিখব।']]
   },
   categories: {
     'Education': 'শিক্ষা', 'Health': 'স্বাস্থ্য', 'Water and sanitation': 'পানি ও স্যানিটেশন', 'Relief': 'ত্রাণ', 'Livelihood': 'জীবিকা',

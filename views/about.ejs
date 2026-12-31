@@ -3,7 +3,7 @@
   <h1 class="phead__title" data-split><%= t('about_title') %></h1>
 </div></header>
 <section class="wrap about">
-  <figure class="about__img" data-reveal><%- include('partials/photo', { src: S.about_image, alt: '', seed: 3 }) %></figure>
+  <figure class="about__img" data-reveal><%- include('partials/photo', { about: 'doctor', src: S.about_image, alt: '', seed: 1 }) %></figure>
   <div class="prose about__txt"><%- paras(L(S,'about')) %></div>
   <dl class="facts">
     <% if (S.founded_year) { %><div><dt><%= t('founded') %></dt><dd><%= S.founded_year %></dd></div><% } %>
@@ -30,7 +30,7 @@
 <% } %>
 <section class="place"><div class="wrap place__grid">
   <div><h2 class="label"><%= t('place_title') %></h2><ol class="ladder" data-ladder><% t('places').forEach((p, i) => { %><li style="--i:<%= i %>"><%= p %></li><% }) %></ol></div>
-  <div class="place__txt"><p><%= L(S,'reach') %></p>
+  <div class="place__txt"><% if (!S.map_embed_url) { %><figure class="place__art"><%- art('', 0) %></figure><% } %><p><%= L(S,'reach') %></p>
   <% if (S.map_embed_url && /^https:\/\/(www|maps)\.google\.com\//.test(S.map_embed_url)) { %><iframe class="map" src="<%= S.map_embed_url %>" loading="lazy" title="Map"></iframe><% } %></div>
 </div></section>
 <%- include('partials/cta') %>
